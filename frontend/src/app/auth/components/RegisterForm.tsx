@@ -45,7 +45,8 @@ export default function RegisterForm() {
     registerMutation.mutate(values, {
       onSuccess: (res) => {
         toast.success(res.message || "Account created successfully");
-        router.push("/");
+        const destination = res.data.user.role === "admin" ? "/admin" : "/";
+        router.push(destination);
         router.refresh();
       },
       onError: (error) => {
