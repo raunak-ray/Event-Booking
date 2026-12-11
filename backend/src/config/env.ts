@@ -9,6 +9,8 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "testing"])
     .default("development"),
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  TEST_DATABASE_URL: z.string().min(1).optional(),
 });
 
 function loadEnv() {

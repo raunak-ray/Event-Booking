@@ -10,19 +10,29 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "biome format --write",
-    "format:check": "biome format"
+    "format:check": "biome format",
+    "db:generate": "drizzle-kit generate --config=src/db/drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config=src/db/drizzle.config.ts",
+    "db:push": "drizzle-kit push --config=src/db/drizzle.config.ts",
+    "db:studio": "drizzle-kit studio --config=src/db/drizzle.config.ts",
+    "docker:up": "docker compose up",
+    "docker:down": "docker compose down"
   },
   "dependencies": {
-    "express": "^5.1.0",
     "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.1.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.4",
     "@types/express": "^5.0.0",
     "@types/node": "^26.6.5",
-    "tsx": "^4.23.15",
-    "typescript": "^5.9.0",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "oxlint": "^1.90.0",
-    "@biomejs/biome": "^2.6.4"
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }
