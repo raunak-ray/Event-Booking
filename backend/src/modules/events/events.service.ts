@@ -123,16 +123,18 @@ export class EventsService {
     query: ListEventsQuery,
     onlyUpcoming: boolean,
   ): Promise<PaginatedEventsResult> {
-    const { rows, total } = await this.eventsRepository.findPaginated({
-      page: query.page,
-      limit: query.limit,
-      search: query.search,
-      category: query.category,
-      onlyUpcoming,
-    });
+    const { rows, categories, total } =
+      await this.eventsRepository.findPaginated({
+        page: query.page,
+        limit: query.limit,
+        search: query.search,
+        category: query.category,
+        onlyUpcoming,
+      });
 
     return {
       events: rows.map((row) => this.toPublicEvent(row)),
+      categories,
       pagination: {
         page: query.page,
         limit: query.limit,
