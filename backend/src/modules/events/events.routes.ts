@@ -26,6 +26,13 @@ eventsRouter.get(
 );
 
 eventsRouter.get(
+  "/admin/stats",
+  authMiddleware.authenticate,
+  authMiddleware.requireRole("admin"),
+  eventsController.getAdminStats,
+);
+
+eventsRouter.get(
   "/admin",
   authMiddleware.authenticate,
   authMiddleware.requireRole("admin"),

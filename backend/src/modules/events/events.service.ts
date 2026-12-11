@@ -1,7 +1,11 @@
 import type { EventRow } from "../../db/schema/index";
 import { ConflictError, NotFoundError } from "../../utils/AppError";
 import type { EventsRepository } from "./events.repository";
-import type { PaginatedEventsResult, PublicEvent } from "./events.types";
+import type {
+  AdminEventStats,
+  PaginatedEventsResult,
+  PublicEvent,
+} from "./events.types";
 import type {
   CreateEventInput,
   ListEventsQuery,
@@ -20,6 +24,10 @@ export class EventsService {
 
   async listAdmin(query: ListEventsQuery): Promise<PaginatedEventsResult> {
     return this.listWithFilter(query, false);
+  }
+
+  async getAdminStats(): Promise<AdminEventStats> {
+    return this.eventsRepository.getAdminStats();
   }
 
   async createEvent(input: CreateEventInput): Promise<PublicEvent> {

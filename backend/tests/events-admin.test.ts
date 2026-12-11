@@ -456,4 +456,89 @@ describe("Events Admin API", () => {
       expect(res.body.message).toMatch(/10MB/i);
     });
   });
+
+  describe("Admin Overview Stats (GET /api/events/admin/stats)", () => {
+    it("rejects unauthenticated requests with 401", async () => {
+      const res = await request(app).get("/api/events/admin/stats");
+      expect(res.status).toBe(401);
+    });
+
+    it("rejects non-admin users with 403 Forbidden", async () => {
+      const res = await request(app)
+        .get("/api/events/admin/stats")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("FORBIDDEN");
+    });
+
+    it("returns zeroed stats when no events exist", async () => {
+      const res = await request(app)
+        .get("/api/events/admin/stats")
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.stats).toEqual({
+        totalEvents: 0,
+        totalCategories: 0,
+        upcomingEvents: 0,
+        nextEventDate: null,
+        totalBookings: 0,
+        totalTicketsSold: 0,
+      });
+    });
+
+    it("returns accurate totals, categories, upcoming count, next event date, and sold tickets", async () => {
+      const nextDate = new Date(futureIso(3));
+      const laterDate = new Date(futureIso(12));
+      const oldDate = new Date(pastIso(4));
+
+      await db.insert(events).values([
+        {
+          eventCode: "STAT-1",
+          name: "Past Rock Show",
+          venue: "Arena A",
+          category: "Concert",
+          dateTime: oldDate,
+          pricePaise: 50000,
+          totalSeats: 100,
+          seatsAvailable: 90,
+        },
+        {
+          eventCode: "STAT-2",
+          name: "Upcoming Jazz Night",
+          venue: "Arena B",
+          category: "concert",
+          dateTime: nextDate,
+          pricePaise: 75000,
+          totalSeats: 80,
+          seatsAvailable: 75,
+        },
+        {
+          eventCode: "STAT-3",
+          name: "Tech Conf 2026",
+          venue: "Hall C",
+          category: "Conference",
+          dateTime: laterDate,
+          pricePaise: 120000,
+          totalSeats: 200,
+          seatsAvailable: 200,
+        },
+      ]);
+
+      const res = await request(app)
+        .get("/api/events/admin/stats")
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.stats).toEqual({
+        totalEvents: 3,
+        totalCategories: 2,
+        upcomingEvents: 2,
+        nextEventDate: nextDate.toISOString(),
+        totalBookings: 0,
+        totalTicketsSold: 15,
+      });
+    });
+  });
 });
