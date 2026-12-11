@@ -10,6 +10,9 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 function getPageTitle(pathname: string): string {
   if (pathname === "/admin/events/new") return "Create Event";
+  if (pathname.startsWith("/admin/events/") && pathname.endsWith("/edit")) {
+    return "Edit Event";
+  }
   if (pathname.startsWith("/admin/events")) return "Events";
   return "Overview";
 }

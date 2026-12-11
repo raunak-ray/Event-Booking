@@ -58,6 +58,66 @@ export type CreateEventPayload = {
   image?: File | null;
 };
 
+export type UpdateEventPayload = Partial<CreateEventPayload> & {
+  imageUrl?: string | null;
+};
+
+function buildEventRequestBody(
+  payload: CreateEventPayload | UpdateEventPayload,
+): { body: FormData | Record<string, unknown>; isMultipart: boolean } {
+  if (payload.image) {
+    const formData = new FormData();
+    if (payload.eventCode !== undefined) {
+      formData.append("eventCode", payload.eventCode);
+    }
+    if (payload.name !== undefined) {
+      formData.append("name", payload.name);
+    }
+    if (payload.description?.trim()) {
+      formData.append("description", payload.description.trim());
+    }
+    if (payload.venue !== undefined) {
+      formData.append("venue", payload.venue);
+    }
+    if (payload.category !== undefined) {
+      formData.append("category", payload.category);
+    }
+    if (payload.dateTime !== undefined) {
+      formData.append("dateTime", payload.dateTime);
+    }
+    if (payload.ticketPrice !== undefined) {
+      formData.append("ticketPrice", String(payload.ticketPrice));
+    }
+    if (payload.seatsAvailable !== undefined) {
+      formData.append("seatsAvailable", String(payload.seatsAvailable));
+    }
+    formData.append("image", payload.image);
+
+    return { body: formData, isMultipart: true };
+  }
+
+  const jsonBody: Record<string, unknown> = {};
+  if (payload.eventCode !== undefined) jsonBody.eventCode = payload.eventCode;
+  if (payload.name !== undefined) jsonBody.name = payload.name;
+  if (payload.description !== undefined) {
+    jsonBody.description = payload.description.trim() || null;
+  }
+  if ("imageUrl" in payload && payload.imageUrl !== undefined) {
+    jsonBody.imageUrl = payload.imageUrl;
+  }
+  if (payload.venue !== undefined) jsonBody.venue = payload.venue;
+  if (payload.category !== undefined) jsonBody.category = payload.category;
+  if (payload.dateTime !== undefined) jsonBody.dateTime = payload.dateTime;
+  if (payload.ticketPrice !== undefined) {
+    jsonBody.ticketPrice = payload.ticketPrice;
+  }
+  if (payload.seatsAvailable !== undefined) {
+    jsonBody.seatsAvailable = payload.seatsAvailable;
+  }
+
+  return { body: jsonBody, isMultipart: false };
+}
+
 export const events = {
   getAdminStats: async () => {
     const res = await apiClient.get<ApiResponse<{ stats: AdminEventStats }>>(
@@ -85,44 +145,25 @@ export const events = {
   },
 
   createEvent: async (payload: CreateEventPayload) => {
-    if (payload.image) {
-      const formData = new FormData();
-      formData.append("eventCode", payload.eventCode);
-      formData.append("name", payload.name);
-      if (payload.description?.trim()) {
-        formData.append("description", payload.description.trim());
-      }
-      formData.append("venue", payload.venue);
-      formData.append("category", payload.category);
-      formData.append("dateTime", payload.dateTime);
-      formData.append("ticketPrice", String(payload.ticketPrice));
-      formData.append("seatsAvailable", String(payload.seatsAvailable));
-      formData.append("image", payload.image);
-
-      const res = await apiClient.post<ApiResponse<{ event: EventItem }>>(
-        "/events",
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-      return res.data;
-    }
-
+    const { body, isMultipart } = buildEventRequestBody(payload);
     const res = await apiClient.post<ApiResponse<{ event: EventItem }>>(
       "/events",
-      {
-        eventCode: payload.eventCode,
-        name: payload.name,
-        description: payload.description?.trim() || undefined,
-        venue: payload.venue,
-        category: payload.category,
-        dateTime: payload.dateTime,
-        ticketPrice: payload.ticketPrice,
-        seatsAvailable: payload.seatsAvailable,
-      },
+      body,
+      isMultipart
+        ? { headers: { "Content-Type": "multipart/form-data" } }
+        : undefined,
+    );
+    return res.data;
+  },
+
+  updateEvent: async (id: number, payload: UpdateEventPayload) => {
+    const { body, isMultipart } = buildEventRequestBody(payload);
+    const res = await apiClient.put<ApiResponse<{ event: EventItem }>>(
+      `/events/${id}`,
+      body,
+      isMultipart
+        ? { headers: { "Content-Type": "multipart/form-data" } }
+        : undefined,
     );
     return res.data;
   },

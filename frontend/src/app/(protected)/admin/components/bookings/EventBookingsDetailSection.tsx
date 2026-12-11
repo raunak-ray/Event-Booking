@@ -1,16 +1,15 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, Pencil, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import type { ApiErrorResponse } from "@/api/auth.api";
-import type { EventItem, PaginatedEventsResult } from "@/api/events.api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { encodeEventCode } from "@/lib/event-id";
 import { cn } from "@/lib/utils";
-import { useAdminEvents } from "../../hooks/useAdminEvents";
+import { useAdminEventByCode } from "../../hooks/useAdminEventByCode";
 import { DUMMY_EVENT_BOOKINGS } from "./bookings.data";
 import {
   EventBookingsTable,
@@ -25,44 +24,13 @@ function getErrorMessage(error: unknown): string {
   return "Failed to load event details.";
 }
 
-function findCachedEvent(
-  queryClient: ReturnType<typeof useQueryClient>,
-  eventCode: string,
-): EventItem | undefined {
-  const cachedQueries = queryClient.getQueriesData<PaginatedEventsResult>({
-    queryKey: ["admin", "events", "list"],
-  });
-
-  for (const [, result] of cachedQueries) {
-    const match = result?.events.find(
-      (item) => item.eventCode.toLowerCase() === eventCode.toLowerCase(),
-    );
-    if (match) return match;
-  }
-
-  return undefined;
-}
-
 export function EventBookingsDetailSection({
   eventCode,
 }: {
   eventCode: string;
 }) {
-  const queryClient = useQueryClient();
-  const cachedEvent = findCachedEvent(queryClient, eventCode);
-
-  const { data, isPending, isError, error, refetch, isFetching } =
-    useAdminEvents({
-      page: 1,
-      limit: 10,
-      search: eventCode,
-    });
-
-  const event =
-    cachedEvent ??
-    data?.events.find(
-      (item) => item.eventCode.toLowerCase() === eventCode.toLowerCase(),
-    );
+  const { event, isPending, isError, error, refetch, isFetching } =
+    useAdminEventByCode(eventCode);
 
   if (!event && isPending) {
     return <EventBookingsDetailSkeleton />;
@@ -131,20 +99,33 @@ export function EventBookingsDetailSection({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            href="/admin/events"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "shrink-0",
+            )}
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>All Events</span>
+          </Link>
+          <h1 className="truncate text-lg font-semibold tracking-tight">
+            {event.name}
+          </h1>
+        </div>
+
         <Link
-          href="/admin/events"
+          href={`/admin/events/${encodeEventCode(event.eventCode)}/edit`}
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
             "shrink-0",
           )}
         >
-          <ArrowLeft className="size-3.5" />
-          <span>All Events</span>
+          <Pencil className="size-3.5" />
+          <span>Edit Event</span>
         </Link>
-        <h1 className="truncate text-lg font-semibold tracking-tight">
-          {event.name}
-        </h1>
       </div>
 
       <EventSummaryCard event={event} />
@@ -156,9 +137,12 @@ export function EventBookingsDetailSection({
 export function EventBookingsDetailSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-8 w-24" />
-        <Skeleton className="h-6 w-56" />
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-6 w-56" />
+        </div>
+        <Skeleton className="h-8 w-28" />
       </div>
       <EventSummaryCardSkeleton />
       <EventBookingsTableSkeleton />
