@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  allowedDevOrigins: ['192.168.1.6'],
+  allowedDevOrigins: ["192.168.1.6"],
   turbopack: {
     rules: {
       "*.css": {
@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${process.env.BACKEND_URL ?? "http://localhost:5000"}/api/:path*`,
+      },
+    ];
   },
 };
 
