@@ -1,6 +1,12 @@
 "use client";
 
-import { CalendarDays, LayoutDashboard, LogOut, Ticket } from "lucide-react";
+import {
+  CalendarDays,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  Ticket,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -32,14 +38,19 @@ const DASHBOARD_ITEMS = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const isNewEvent = pathname === "/admin/events/new";
 
   return (
     <Sidebar variant="inset">
-      <SidebarHeader>
-        <SidebarMenu>
+      <SidebarHeader className="gap-3 p-3">
+        <SidebarMenu className="gap-2.5">
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/admin" />}>
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <SidebarMenuButton
+              size="lg"
+              className="rounded-xl"
+              render={<Link href="/admin" />}
+            >
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Ticket className="size-4" />
               </div>
               <div className="flex items-center gap-2">
@@ -48,24 +59,36 @@ export function AppSidebar() {
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
+
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              isActive={isNewEvent}
+              className="h-9 rounded-lg bg-primary px-3 font-medium text-primary-foreground shadow-xs hover:bg-primary/90 hover:text-primary-foreground data-active:bg-primary/90 data-active:text-primary-foreground"
+              render={<Link href="/admin/events/new" />}
+            >
+              <Plus />
+              <span>Add Event</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
+      <SidebarContent className="gap-2 px-1">
+        <SidebarGroup className="gap-1.5">
           <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1.5">
               {DASHBOARD_ITEMS.map((item) => {
                 const isActive =
                   item.url === "/admin"
                     ? pathname === "/admin"
-                    : pathname.startsWith(item.url);
+                    : pathname.startsWith(item.url) && !isNewEvent;
 
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
                       isActive={isActive}
+                      className="h-9 rounded-lg px-3"
                       render={<Link href={item.url} />}
                     >
                       <item.icon />
@@ -79,10 +102,13 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
+      <SidebarFooter className="p-3">
+        <SidebarMenu className="gap-1">
           <SidebarMenuItem>
-            <SidebarMenuButton type="button" className="text-destructive">
+            <SidebarMenuButton
+              type="button"
+              className="h-9 rounded-lg px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
               <LogOut />
               <span>Logout</span>
             </SidebarMenuButton>
