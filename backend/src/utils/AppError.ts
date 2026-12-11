@@ -37,8 +37,20 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+export class ForbiddenError extends AppError {
+  constructor(message = "Forbidden") {
+    super(message, { code: "FORBIDDEN", statusCode: 403 });
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Not found") {
     super(message, { code: "NOT_FOUND", statusCode: 404 });
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(message = "Conflict") {
+    super(message, { code: "CONFLICT", statusCode: 409 });
   }
 }
