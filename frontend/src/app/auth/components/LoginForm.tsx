@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -42,7 +41,8 @@ export default function LoginForm() {
     loginMutation.mutate(values, {
       onSuccess: (res) => {
         toast.success(res.message || "Signed in successfully");
-        router.push("/");
+        const destination = res.data.user.role === "admin" ? "/admin" : "/";
+        router.push(destination);
         router.refresh();
       },
       onError: (error) => {
