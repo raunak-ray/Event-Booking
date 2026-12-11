@@ -79,6 +79,53 @@ describe("Auth Module API", () => {
         ]),
       );
     });
+
+    it("rejects password missing uppercase, number, or special character", async () => {
+      const noUpper = await request(app).post("/api/auth/register").send({
+        name: "Maya Lin",
+        email: "maya1@example.com",
+        password: "password1!",
+      });
+      expect(noUpper.status).toBe(400);
+      expect(noUpper.body.fields).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "password",
+            message: "Password must contain at least one uppercase letter",
+          }),
+        ]),
+      );
+
+      const noNumber = await request(app).post("/api/auth/register").send({
+        name: "Maya Lin",
+        email: "maya2@example.com",
+        password: "Password!",
+      });
+      expect(noNumber.status).toBe(400);
+      expect(noNumber.body.fields).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "password",
+            message: "Password must contain at least one number",
+          }),
+        ]),
+      );
+
+      const noSpecial = await request(app).post("/api/auth/register").send({
+        name: "Maya Lin",
+        email: "maya3@example.com",
+        password: "Password1",
+      });
+      expect(noSpecial.status).toBe(400);
+      expect(noSpecial.body.fields).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "password",
+            message: "Password must contain at least one special character",
+          }),
+        ]),
+      );
+    });
   });
 
   describe("POST /api/auth/login", () => {
