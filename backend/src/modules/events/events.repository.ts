@@ -1,0 +1,185 @@
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { db } from "../../config/database";
+import { type EventRow, events } from "../../db/schema/index";
+import { ConflictError } from "../../utils/AppError";
+
+export type CreateEventRecord = {
+  eventCode: string;
+  name: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  venue: string;
+  category: string;
+  dateTime: Date;
+  pricePaise: number;
+  totalSeats: number;
+  seatsAvailable: number;
+};
+
+export type UpdateEventRecord = Partial<CreateEventRecord>;
+
+export type ListEventsFilter = {
+  page: number;
+  limit: number;
+  search?: string;
+  category?: string;
+  onlyUpcoming: boolean;
+};
+
+function isPgUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const err = error as { code?: unknown; cause?: { code?: unknown } };
+  return err.code === "23505" || err.cause?.code === "23505";
+}
+
+/**
+ * Data access layer for event persistence and seat updates.
+ */
+export class EventsRepository {
+  async findById(id: number): Promise<EventRow | undefined> {
+    const [event] = await db
+      .select()
+      .from(events)
+      .where(eq(events.id, id))
+      .limit(1);
+
+    return event;
+  }
+
+  async findByCode(eventCode: string): Promise<EventRow | undefined> {
+    const [event] = await db
+      .select()
+      .from(events)
+      .where(eq(events.eventCode, eventCode))
+      .limit(1);
+
+    return event;
+  }
+
+  async findPaginated(
+    filter: ListEventsFilter,
+  ): Promise<{ rows: EventRow[]; total: number }> {
+    const conditions: SQL[] = [];
+
+    if (filter.onlyUpcoming) {
+      conditions.push(gt(events.dateTime, new Date()));
+    }
+
+    if (
+      filter.category &&
+      filter.category.length > 0 &&
+      filter.category.toLowerCase() !== "all"
+    ) {
+      conditions.push(ilike(events.category, filter.category));
+    }
+
+    if (filter.search && filter.search.length > 0) {
+      const pattern = `%${filter.search}%`;
+      const searchCondition = or(
+        ilike(events.name, pattern),
+        ilike(events.eventCode, pattern),
+        ilike(events.venue, pattern),
+      );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const offset = (filter.page - 1) * filter.limit;
+
+    const [countRow] = await db
+      .select({ total: count() })
+      .from(events)
+      .where(whereClause);
+
+    const rows = await db
+      .select()
+      .from(events)
+      .where(whereClause)
+      .orderBy(
+        filter.onlyUpcoming ? asc(events.dateTime) : desc(events.dateTime),
+      )
+      .limit(filter.limit)
+      .offset(offset);
+
+    return {
+      rows,
+      total: Number(countRow?.total ?? 0),
+    };
+  }
+
+  async create(data: CreateEventRecord): Promise<EventRow> {
+    try {
+      const [created] = await db.insert(events).values(data).returning();
+      if (!created) {
+        throw new Error("Failed to create event record");
+      }
+      return created;
+    } catch (error) {
+      if (isPgUniqueViolation(error)) {
+        throw new ConflictError(
+          `An event with the same code '${data.eventCode}' already exists. Please change the event code and try again.`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  async update(
+    id: number,
+    data: UpdateEventRecord,
+  ): Promise<EventRow | undefined> {
+    try {
+      const [updated] = await db
+        .update(events)
+        .set(data)
+        .where(eq(events.id, id))
+        .returning();
+
+      return updated;
+    } catch (error) {
+      if (isPgUniqueViolation(error)) {
+        throw new ConflictError(
+          `An event with the same code '${data.eventCode ?? ""}' already exists. Please change the event code and try again.`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  async delete(id: number): Promise<EventRow | undefined> {
+    const [deleted] = await db
+      .delete(events)
+      .where(eq(events.id, id))
+      .returning();
+
+    return deleted;
+  }
+
+  async addSeats(id: number, seats: number): Promise<EventRow | undefined> {
+    const [updated] = await db
+      .update(events)
+      .set({
+        seatsAvailable: sql`${events.seatsAvailable} + ${seats}`,
+        totalSeats: sql`${events.totalSeats} + ${seats}`,
+      })
+      .where(eq(events.id, id))
+      .returning();
+
+    return updated;
+  }
+}
