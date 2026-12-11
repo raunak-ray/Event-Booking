@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ticketry-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ticketry
+      POSTGRES_PASSWORD: ticketry_dev_password
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ticketry_pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketry -d ticketry"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ticketry_pgdata:
