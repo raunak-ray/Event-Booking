@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navbar from "@/components/Navbar";
+import { QueryProvider } from "@/components/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -33,8 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem
           disableTransitionOnChange
         >
-          <Navbar />
-          <main className="flex flex-1 flex-col">{children}</main>
+          <QueryProvider>
+            <Navbar />
+            <main className="flex flex-1 flex-col">{children}</main>
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>
