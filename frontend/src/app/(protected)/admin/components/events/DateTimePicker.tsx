@@ -1,4 +1,3 @@
-
 "use client";
 
 import { CalendarIcon, Clock } from "lucide-react";
@@ -108,12 +107,7 @@ export function DateTimePicker({
       return;
     }
 
-    const combined = buildCombinedDate(
-      picked,
-      hour,
-      minute,
-      period,
-    );
+    const combined = buildCombinedDate(picked, hour, minute, period);
 
     onChange(combined.toISOString());
     setDateOpen(false);
@@ -157,9 +151,7 @@ export function DateTimePicker({
           <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
 
           <span className="min-w-0 truncate text-left">
-            {selectedDate
-              ? dateFormatter.format(selectedDate)
-              : "Pick a date"}
+            {selectedDate ? dateFormatter.format(selectedDate) : "Pick a date"}
           </span>
         </PopoverTrigger>
 
@@ -193,9 +185,7 @@ export function DateTimePicker({
           <Clock className="size-4 shrink-0 text-muted-foreground" />
 
           <span className="min-w-0 truncate text-left tabular-nums">
-            {selectedDate
-              ? `${hour}:${minute} ${period}`
-              : "Pick time"}
+            {selectedDate ? `${hour}:${minute} ${period}` : "Pick time"}
           </span>
         </PopoverTrigger>
 
@@ -227,11 +217,7 @@ export function DateTimePicker({
 
                 <SelectContent>
                   {HOURS.map((h) => (
-                    <SelectItem
-                      key={h}
-                      value={h}
-                      className="tabular-nums"
-                    >
+                    <SelectItem key={h} value={h} className="tabular-nums">
                       {h}
                     </SelectItem>
                   ))}
@@ -256,11 +242,7 @@ export function DateTimePicker({
 
                 <SelectContent>
                   {MINUTES.map((m) => (
-                    <SelectItem
-                      key={m}
-                      value={m}
-                      className="tabular-nums"
-                    >
+                    <SelectItem key={m} value={m} className="tabular-nums">
                       {m}
                     </SelectItem>
                   ))}
@@ -271,18 +253,12 @@ export function DateTimePicker({
               <Select
                 value={period}
                 onValueChange={(nextPeriod) => {
-                  if (
-                    nextPeriod === "AM" ||
-                    nextPeriod === "PM"
-                  ) {
+                  if (nextPeriod === "AM" || nextPeriod === "PM") {
                     handleTimeChange(hour, minute, nextPeriod);
                   }
                 }}
               >
-                <SelectTrigger
-                  aria-label="AM or PM"
-                  className="w-full"
-                >
+                <SelectTrigger aria-label="AM or PM" className="w-full">
                   <SelectValue>{period}</SelectValue>
                 </SelectTrigger>
 
