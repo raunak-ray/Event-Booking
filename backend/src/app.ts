@@ -1,3 +1,4 @@
+import path from "node:path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Request, type Response } from "express";
@@ -5,6 +6,7 @@ import { env } from "./config/env";
 import errorMiddleware from "./middleware/error.middleware";
 import notFoundMiddleware from "./middleware/notFound.middleware";
 import { authRouter } from "./modules/auth/auth.routes";
+import { eventsRouter } from "./modules/events/events.routes";
 import { getTimeStamp } from "./utils/helpers";
 import { successResponse } from "./utils/responseHelpers";
 
@@ -18,6 +20,7 @@ app.use(
 );
 app.use(cookieParser());
 app.use(express.json());
+app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
 // Health check
 app.get("/health", (_req: Request, res: Response) =>
@@ -34,6 +37,7 @@ app.get("/health", (_req: Request, res: Response) =>
 
 // Feature modules
 app.use("/api/auth", authRouter);
+app.use("/api/events", eventsRouter);
 
 // Unknown routes → 404, then every error gets formatted in one place.
 app.use(notFoundMiddleware);
