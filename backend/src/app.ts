@@ -1,11 +1,22 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
 import express, { type Request, type Response } from "express";
+import { env } from "./config/env";
 import errorMiddleware from "./middleware/error.middleware";
 import notFoundMiddleware from "./middleware/notFound.middleware";
+import { authRouter } from "./modules/auth/auth.routes";
 import { getTimeStamp } from "./utils/helpers";
 import { successResponse } from "./utils/responseHelpers";
 
 const app = express();
 
+app.use(
+  cors({
+    origin: env.FRONTEND_ORIGIN,
+    credentials: true,
+  }),
+);
+app.use(cookieParser());
 app.use(express.json());
 
 // Health check
@@ -20,6 +31,9 @@ app.get("/health", (_req: Request, res: Response) =>
     },
   }),
 );
+
+// Feature modules
+app.use("/api/auth", authRouter);
 
 // Unknown routes → 404, then every error gets formatted in one place.
 app.use(notFoundMiddleware);

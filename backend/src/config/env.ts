@@ -11,6 +11,18 @@ const envSchema = z.object({
     .default("development"),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   TEST_DATABASE_URL: z.string().min(1).optional(),
+  JWT_SECRET: z
+    .string()
+    .min(16, "JWT_SECRET must be at least 16 characters")
+    .default("ticketry_dev_jwt_secret_change_me"),
+  JWT_EXPIRES_IN: z.string().min(1).default("7d"),
+  FRONTEND_ORIGIN: z
+    .url("FRONTEND_ORIGIN must be a valid url")
+    .default("http://localhost:3000"),
+  COOKIE_SECURE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((val) => val === "true"),
 });
 
 function loadEnv() {
