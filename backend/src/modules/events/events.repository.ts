@@ -13,6 +13,7 @@ import {
 import { db } from "../../config/database";
 import { type EventRow, events } from "../../db/schema/index";
 import { ConflictError } from "../../utils/AppError";
+import type { AdminEventStats } from "./events.types";
 
 export type CreateEventRecord = {
   eventCode: string;
@@ -119,6 +120,37 @@ export class EventsRepository {
     return {
       rows,
       total: Number(countRow?.total ?? 0),
+    };
+  }
+
+  async getAdminStats(): Promise<AdminEventStats> {
+    const nowIso = new Date().toISOString();
+    const [row] = await db
+      .select({
+        totalEvents: count(),
+        totalCategories: sql<number>`count(distinct lower(${events.category}))`,
+        upcomingEvents: sql<number>`count(*) filter (where ${events.dateTime} > ${nowIso}::timestamptz)`,
+        nextEventDate: sql<
+          Date | string | null
+        >`min(${events.dateTime}) filter (where ${events.dateTime} > ${nowIso}::timestamptz)`,
+        totalTicketsSold: sql<number>`coalesce(sum(${events.totalSeats} - ${events.seatsAvailable}), 0)`,
+      })
+      .from(events);
+
+    const nextDate =
+      row?.nextEventDate instanceof Date
+        ? row.nextEventDate
+        : row?.nextEventDate
+          ? new Date(row.nextEventDate)
+          : null;
+
+    return {
+      totalEvents: Number(row?.totalEvents ?? 0),
+      totalCategories: Number(row?.totalCategories ?? 0),
+      upcomingEvents: Number(row?.upcomingEvents ?? 0),
+      nextEventDate: nextDate ? nextDate.toISOString() : null,
+      totalBookings: 0,
+      totalTicketsSold: Number(row?.totalTicketsSold ?? 0),
     };
   }
 

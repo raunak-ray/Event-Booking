@@ -25,3 +25,12 @@ export type PaginatedEventsResult = {
   events: PublicEvent[];
   pagination: PaginationMeta;
 };
+
+export type AdminEventStats = {
+  totalEvents: number;
+  totalCategories: number;
+  upcomingEvents: number;
+  nextEventDate: string | null;
+  totalBookings: number;
+  totalTicketsSold: number;
+};

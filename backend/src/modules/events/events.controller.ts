@@ -45,6 +45,16 @@ export class EventsController {
     });
   };
 
+  getAdminStats = async (_req: Request, res: Response): Promise<Response> => {
+    const stats = await this.eventsService.getAdminStats();
+
+    return successResponse(res, {
+      statusCode: 200,
+      message: "Admin stats retrieved successfully",
+      data: { stats },
+    });
+  };
+
   uploadImage = (req: Request, res: Response): Response => {
     if (!req.file) {
       throw new BadRequestError("Please select an image file to upload");

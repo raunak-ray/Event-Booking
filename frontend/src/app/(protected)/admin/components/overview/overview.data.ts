@@ -20,39 +20,6 @@ export interface RecentBooking {
   status: BookingStatus;
 }
 
-export const KPI_METRICS: KpiMetric[] = [
-  {
-    id: "total-events",
-    label: "Total Events",
-    value: "18",
-    subtitle: "Across 4 categories",
-    icon: "calendar",
-  },
-  {
-    id: "total-bookings",
-    label: "Total Bookings",
-    value: "1,420",
-    subtitle: "+8.2% this month",
-    icon: "receipt",
-    positive: true,
-  },
-  {
-    id: "tickets-sold",
-    label: "Total Tickets Sold",
-    value: "4,280",
-    subtitle: "+12.4% from last month",
-    icon: "ticket",
-    positive: true,
-  },
-  {
-    id: "upcoming-events",
-    label: "Upcoming Events",
-    value: "12",
-    subtitle: "Next: Oct 24, 2026",
-    icon: "clock",
-  },
-];
-
 export const RECENT_BOOKINGS: RecentBooking[] = [
   {
     bookingId: "TKT-8942-IND",
