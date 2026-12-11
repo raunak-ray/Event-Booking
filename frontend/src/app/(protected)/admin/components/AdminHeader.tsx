@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 function getPageTitle(pathname: string): string {
+  if (pathname === "/admin/events/new") return "Create Event";
   if (pathname.startsWith("/admin/events")) return "Events";
   return "Overview";
 }
@@ -36,7 +37,10 @@ export function AdminHeader() {
 
       <div className="flex items-center gap-2">
         <ModeToggle />
-        <Link href="/admin/events" className={buttonVariants({ size: "sm" })}>
+        <Link
+          href="/admin/events/new"
+          className={buttonVariants({ size: "sm" })}
+        >
           <Plus className="size-4" />
           <span>Add Event</span>
         </Link>

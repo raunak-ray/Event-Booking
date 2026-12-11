@@ -13,7 +13,7 @@ export default function AdminLayout({
       <Suspense fallback={<div className="hidden w-64 shrink-0 md:block" />}>
         <AppSidebar />
       </Suspense>
-      <SidebarInset className="min-h-0 overflow-hidden md:border md:border-border">
+      <SidebarInset className="min-h-0 overflow-hidden md:border md:border-border md:peer-data-[variant=inset]:rounded-2xl">
         <Suspense
           fallback={<div className="h-16 shrink-0 border-b border-border" />}
         >
