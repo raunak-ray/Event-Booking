@@ -1,13 +1,13 @@
 "use client";
 
 import axios from "axios";
-import { RefreshCw } from "lucide-react";
+import { Pencil, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { EventItem } from "@/api/events.api";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   createDataTableColumnHelper,
@@ -112,6 +112,19 @@ const columns = columnHelper.columns([
       }
       return <Badge variant="secondary">Upcoming</Badge>;
     },
+  }),
+  columnHelper.display({
+    id: "actions",
+    header: "Actions",
+    cell: (info) => (
+      <Link
+        href={`/admin/events/${encodeEventCode(info.row.original.eventCode)}/edit`}
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+      >
+        <Pencil className="size-3.5" />
+        <span>Edit</span>
+      </Link>
+    ),
   }),
 ]);
 

@@ -3,13 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { ArrowLeft, ImagePlus, Loader2, X } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { ApiErrorResponse } from "@/api/auth.api";
-import { Button, buttonVariants } from "@/components/ui/button";
+import type { EventItem } from "@/api/events.api";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -26,6 +26,7 @@ import {
   createEventSchema,
 } from "../../events/schemas/event.schema";
 import { useCreateEvent } from "../../hooks/useCreateEvent";
+import { useUpdateEvent } from "../../hooks/useUpdateEvent";
 import { CategoryCombobox } from "./CategoryCombobox";
 import { DateTimePicker } from "./DateTimePicker";
 
@@ -49,11 +50,23 @@ const FORM_FIELDS = new Set<keyof CreateEventFormValues>([
   "seatsAvailable",
 ]);
 
-export function CreateEventForm() {
+interface CreateEventFormProps {
+  mode?: "create" | "edit";
+  initialEvent?: EventItem;
+}
+
+export function CreateEventForm({
+  mode = "create",
+  initialEvent,
+}: CreateEventFormProps) {
+  const isEdit = mode === "edit" && Boolean(initialEvent);
   const router = useRouter();
   const createEventMutation = useCreateEvent();
+  const updateEventMutation = useUpdateEvent();
+
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [removedExistingImage, setRemovedExistingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
 
   const {
@@ -65,16 +78,27 @@ export function CreateEventForm() {
     formState: { errors },
   } = useForm<CreateEventFormValues>({
     resolver: zodResolver(createEventSchema),
-    defaultValues: {
-      eventCode: "",
-      name: "",
-      description: "",
-      venue: "",
-      category: "concert",
-      dateTime: "",
-      ticketPrice: 0,
-      seatsAvailable: 100,
-    },
+    defaultValues: initialEvent
+      ? {
+          eventCode: initialEvent.eventCode,
+          name: initialEvent.name,
+          description: initialEvent.description ?? "",
+          venue: initialEvent.venue,
+          category: initialEvent.category,
+          dateTime: initialEvent.dateTime,
+          ticketPrice: initialEvent.ticketPrice,
+          seatsAvailable: initialEvent.seatsAvailable,
+        }
+      : {
+          eventCode: "",
+          name: "",
+          description: "",
+          venue: "",
+          category: "concert",
+          dateTime: "",
+          ticketPrice: 0,
+          seatsAvailable: 100,
+        },
   });
 
   useEffect(() => {
@@ -111,6 +135,7 @@ export function CreateEventForm() {
 
     setImageFile(file);
     setImagePreviewUrl(URL.createObjectURL(file));
+    setRemovedExistingImage(false);
   }
 
   function clearImage() {
@@ -119,21 +144,82 @@ export function CreateEventForm() {
     }
     setImageFile(null);
     setImagePreviewUrl(null);
+    setRemovedExistingImage(true);
     setImageError(null);
   }
 
+  function handleMutationError(error: unknown, fallbackMessage: string) {
+    if (axios.isAxiosError<ApiErrorResponse>(error)) {
+      const resData = error.response?.data;
+      if (resData?.fields) {
+        for (const item of resData.fields) {
+          if (FORM_FIELDS.has(item.field as keyof CreateEventFormValues)) {
+            setError(item.field as keyof CreateEventFormValues, {
+              message: item.message,
+            });
+          } else if (item.field === "image") {
+            setImageError(item.message);
+          }
+        }
+      }
+      if (error.response?.status === 409) {
+        setError("eventCode", {
+          message:
+            resData?.message || "An event with this code already exists.",
+        });
+      }
+      toast.error(resData?.message || fallbackMessage);
+      return;
+    }
+    toast.error(fallbackMessage);
+  }
+
+  function handleGoBack() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/admin/events");
+  }
+
   function onSubmit(values: CreateEventFormValues) {
+    const basePayload = {
+      eventCode: values.eventCode.trim().toUpperCase(),
+      name: values.name.trim(),
+      description: values.description?.trim() ?? "",
+      venue: values.venue.trim(),
+      category: values.category,
+      dateTime: new Date(values.dateTime).toISOString(),
+      ticketPrice: values.ticketPrice,
+      seatsAvailable: values.seatsAvailable,
+      image: imageFile,
+    };
+
+    if (isEdit && initialEvent) {
+      updateEventMutation.mutate(
+        {
+          id: initialEvent.id,
+          payload: {
+            ...basePayload,
+            imageUrl: removedExistingImage && !imageFile ? null : undefined,
+          },
+        },
+        {
+          onSuccess: (res) => {
+            toast.success(res.message || "Event updated successfully");
+            handleGoBack();
+          },
+          onError: (error) =>
+            handleMutationError(error, "Failed to update event"),
+        },
+      );
+      return;
+    }
+
     createEventMutation.mutate(
       {
-        eventCode: values.eventCode.trim().toUpperCase(),
-        name: values.name.trim(),
-        description: values.description?.trim() || undefined,
-        venue: values.venue.trim(),
-        category: values.category,
-        dateTime: new Date(values.dateTime).toISOString(),
-        ticketPrice: values.ticketPrice,
-        seatsAvailable: values.seatsAvailable,
-        image: imageFile,
+        ...basePayload,
+        description: basePayload.description || undefined,
       },
       {
         onSuccess: (res) => {
@@ -143,57 +229,41 @@ export function CreateEventForm() {
           router.push("/admin/events");
           router.refresh();
         },
-        onError: (error) => {
-          if (axios.isAxiosError<ApiErrorResponse>(error)) {
-            const resData = error.response?.data;
-            if (resData?.fields) {
-              for (const item of resData.fields) {
-                if (
-                  FORM_FIELDS.has(item.field as keyof CreateEventFormValues)
-                ) {
-                  setError(item.field as keyof CreateEventFormValues, {
-                    message: item.message,
-                  });
-                } else if (item.field === "image") {
-                  setImageError(item.message);
-                }
-              }
-            }
-            if (error.response?.status === 409) {
-              setError("eventCode", {
-                message:
-                  resData?.message || "An event with this code already exists.",
-              });
-            }
-            toast.error(resData?.message || "Failed to create event");
-            return;
-          }
-          toast.error("Failed to create event");
-        },
+        onError: (error) =>
+          handleMutationError(error, "Failed to create event"),
       },
     );
   }
 
+  const isSubmitting =
+    createEventMutation.isPending || updateEventMutation.isPending;
+  const activePreviewUrl =
+    imagePreviewUrl ??
+    (!removedExistingImage ? (initialEvent?.imageUrl ?? null) : null);
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
-        <Link
-          href="/admin/events"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleGoBack}
         >
           <ArrowLeft className="size-3.5" />
-          <span>Back to Events</span>
-        </Link>
+          <span>{isEdit ? "Back" : "Back to Events"}</span>
+        </Button>
       </div>
 
       <Card className="rounded-xl py-6 shadow-sm">
         <CardHeader className="px-6 pb-2">
           <CardTitle className="text-xl font-semibold tracking-tight">
-            Create Event
+            {isEdit ? "Edit Event" : "Create Event"}
           </CardTitle>
           <CardDescription>
-            Publish a new ticketed event with schedule, venue, pricing, and seat
-            capacity.
+            {isEdit
+              ? "Update event details, schedule, ticket price, seat availability, or cover image."
+              : "Publish a new ticketed event with schedule, venue, pricing, and seat capacity."}
           </CardDescription>
         </CardHeader>
 
@@ -312,7 +382,9 @@ export function CreateEventForm() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="event-seats">Total Seats</Label>
+                <Label htmlFor="event-seats">
+                  {isEdit ? "Seats Available" : "Total Seats"}
+                </Label>
                 <Input
                   id="event-seats"
                   type="number"
@@ -358,11 +430,11 @@ export function CreateEventForm() {
                 </span>
               </Label>
 
-              {imagePreviewUrl ? (
+              {activePreviewUrl ? (
                 <div className="relative overflow-hidden rounded-xl border border-border bg-muted">
-                  {/* biome-ignore lint/performance/noImgElement: Local object URL preview before upload */}
+                  {/* biome-ignore lint/performance/noImgElement: Local object URL or proxied Express /uploads preview */}
                   <img
-                    src={imagePreviewUrl}
+                    src={activePreviewUrl}
                     alt="Selected event cover preview"
                     className="aspect-16/9 max-h-56 w-full object-cover"
                   />
@@ -405,17 +477,12 @@ export function CreateEventForm() {
             </div>
 
             <div className="flex flex-col-reverse justify-end gap-2 border-t border-border pt-4 sm:flex-row">
-              <Link
-                href="/admin/events"
-                className={buttonVariants({ variant: "outline" })}
-              >
+              <Button type="button" variant="outline" onClick={handleGoBack}>
                 Cancel
-              </Link>
-              <Button type="submit" disabled={createEventMutation.isPending}>
-                {createEventMutation.isPending && (
-                  <Loader2 className="size-4 animate-spin" />
-                )}
-                <span>Create Event</span>
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="size-4 animate-spin" />}
+                <span>{isEdit ? "Save Changes" : "Create Event"}</span>
               </Button>
             </div>
           </form>
@@ -441,8 +508,8 @@ export function CreateEventFormSkeleton() {
           </div>
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-14 w-full" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
           </div>
