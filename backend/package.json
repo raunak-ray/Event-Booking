@@ -17,6 +17,7 @@
     "db:studio": "drizzle-kit studio --config=src/db/drizzle.config.ts",
     "docker:up": "docker compose up",
     "docker:down": "docker compose down",
+    "seed:users": "tsx scripts/seed-users.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
