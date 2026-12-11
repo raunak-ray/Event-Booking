@@ -2,6 +2,7 @@
 
 import axios from "axios";
 import { RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { EventItem } from "@/api/events.api";
@@ -14,6 +15,7 @@ import {
   type DataTableFilterOption,
   DataTableSkeleton,
 } from "@/components/ui/data-table";
+import { encodeEventCode } from "@/lib/event-id";
 import { useAdminEvents } from "../../hooks/useAdminEvents";
 
 const PAGE_SIZE = 10;
@@ -37,9 +39,12 @@ const columns = columnHelper.columns([
   columnHelper.accessor("eventCode", {
     header: "Code",
     cell: (info) => (
-      <span className="inline-flex rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+      <Link
+        href={`/admin/events/${encodeEventCode(info.row.original.eventCode)}`}
+        className="inline-flex rounded bg-muted px-2 py-0.5 font-mono text-xs text-primary underline-offset-4 hover:bg-muted/80 hover:underline"
+      >
         {info.getValue()}
-      </span>
+      </Link>
     ),
   }),
   columnHelper.accessor("name", {

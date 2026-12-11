@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  CalendarDays,
-  ExternalLink,
-  LayoutDashboard,
-  LogOut,
-  Receipt,
-  Ticket,
-} from "lucide-react";
+import { CalendarDays, LayoutDashboard, LogOut, Ticket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -34,11 +27,6 @@ const DASHBOARD_ITEMS = [
     title: "Events",
     url: "/admin/events",
     icon: CalendarDays,
-  },
-  {
-    title: "Bookings",
-    url: "/admin/bookings",
-    icon: Receipt,
   },
 ] as const;
 
