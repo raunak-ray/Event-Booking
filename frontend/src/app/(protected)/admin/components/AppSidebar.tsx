@@ -8,7 +8,9 @@ import {
   Ticket,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useLogout } from "@/app/auth/hooks/useLogout";
 import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
@@ -38,7 +40,22 @@ const DASHBOARD_ITEMS = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const logoutMutation = useLogout();
   const isNewEvent = pathname === "/admin/events/new";
+
+  function handleLogout() {
+    logoutMutation.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("Signed out");
+        router.push("/auth");
+        router.refresh();
+      },
+      onError: (error) => {
+        toast.error(error.response?.data?.message || "Failed to sign out");
+      },
+    });
+  }
 
   return (
     <Sidebar variant="inset">
@@ -107,6 +124,8 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               type="button"
+              onClick={handleLogout}
+              disabled={logoutMutation.isPending}
               className="h-9 rounded-lg px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <LogOut />
