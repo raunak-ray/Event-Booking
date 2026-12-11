@@ -371,6 +371,11 @@ describe("Events Admin API", () => {
       const page1 = await request(app).get("/api/events?page=1&limit=2");
       expect(page1.status).toBe(200);
       expect(page1.body.data.events).toHaveLength(2);
+      expect(page1.body.data.categories).toEqual([
+        "concert",
+        "conference",
+        "sports",
+      ]);
       expect(page1.body.data.pagination).toEqual({
         page: 1,
         limit: 2,
@@ -389,6 +394,12 @@ describe("Events Admin API", () => {
         .set("Authorization", `Bearer ${adminToken}`);
       expect(allAdmin.status).toBe(200);
       expect(allAdmin.body.data.pagination.total).toBe(4);
+      expect(allAdmin.body.data.categories).toEqual([
+        "concert",
+        "conference",
+        "sports",
+        "theatre",
+      ]);
 
       const filtered = await request(app)
         .get("/api/events/admin?search=react&category=conference")
@@ -396,6 +407,12 @@ describe("Events Admin API", () => {
       expect(filtered.status).toBe(200);
       expect(filtered.body.data.events).toHaveLength(1);
       expect(filtered.body.data.events[0].eventCode).toBe("EVT-UP-2");
+      expect(filtered.body.data.categories).toEqual([
+        "concert",
+        "conference",
+        "sports",
+        "theatre",
+      ]);
     });
   });
 

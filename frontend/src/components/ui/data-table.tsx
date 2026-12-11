@@ -17,6 +17,7 @@ import {
   type SortingState,
   sortFn_alphanumeric,
   tableFeatures,
+  type Updater,
   useTable,
 } from "@tanstack/react-table";
 import {
@@ -25,12 +26,20 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  MoreHorizontal,
   Search,
   X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -65,8 +74,48 @@ export type DataTableColumnDef<
   TValue = unknown,
 > = ColumnDef<DataTableFeatures, TData, TValue>;
 
+export type DataTableFilterOption = {
+  label: string;
+  value: string;
+};
+
 export function createDataTableColumnHelper<TData extends RowData>() {
   return createColumnHelper<DataTableFeatures, TData>();
+}
+
+function getPaginationItems(
+  currentPage: number,
+  totalPages: number,
+): (number | "ellipsis")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index);
+  }
+
+  if (currentPage <= 3) {
+    return [0, 1, 2, 3, 4, "ellipsis", totalPages - 1];
+  }
+
+  if (currentPage >= totalPages - 4) {
+    return [
+      0,
+      "ellipsis",
+      totalPages - 5,
+      totalPages - 4,
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+    ];
+  }
+
+  return [
+    0,
+    "ellipsis",
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    "ellipsis",
+    totalPages - 1,
+  ];
 }
 
 interface DataTableColumnHeaderProps {
@@ -115,18 +164,21 @@ interface DataTableSkeletonProps {
   columns?: number;
   rows?: number;
   showSearch?: boolean;
+  showFilter?: boolean;
 }
 
 export function DataTableSkeleton({
   columns = 5,
   rows = 4,
   showSearch = true,
+  showFilter = false,
 }: DataTableSkeletonProps) {
   return (
     <div className="flex flex-col gap-3">
-      {showSearch && (
-        <div className="flex items-center justify-between gap-3">
-          <Skeleton className="h-9 w-full max-w-xs" />
+      {(showSearch || showFilter) && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {showSearch && <Skeleton className="h-8 w-full flex-1" />}
+          {showFilter && <Skeleton className="h-8 w-full shrink-0 sm:w-48" />}
         </div>
       )}
 
@@ -188,11 +240,25 @@ interface DataTableProps<TData extends RowData> {
   searchDebounceMs?: number;
   searchColumnId?: string;
   searchable?: boolean;
+  showFilter?: boolean;
+  filterOptions?: DataTableFilterOption[];
+  filterValue?: string;
+  filterDefaultValue?: string;
+  filterPlaceholder?: string;
+  filterColumnId?: string;
+  onFilterChange?: (value: string) => void;
   toolbar?: ReactNode;
   pageSize?: number;
+  manualPagination?: boolean;
+  pageIndex?: number;
+  pageCount?: number;
+  rowCount?: number;
+  onPageChange?: (pageIndex: number) => void;
+  onSearchChange?: (search: string) => void;
   itemLabel?: string;
   emptyMessage?: string;
   isLoading?: boolean;
+  isFetching?: boolean;
   skeletonRows?: number;
   onRowClick?: (row: TData) => void;
 }
@@ -204,31 +270,67 @@ export function DataTable<TData extends RowData>({
   searchDebounceMs = 300,
   searchColumnId,
   searchable = true,
+  showFilter = false,
+  filterOptions,
+  filterValue: controlledFilterValue,
+  filterDefaultValue = "",
+  filterPlaceholder = "Filter...",
+  filterColumnId,
+  onFilterChange,
   toolbar,
   pageSize = 5,
+  manualPagination = false,
+  pageIndex: controlledPageIndex,
+  pageCount: controlledPageCount,
+  rowCount: controlledRowCount,
+  onPageChange,
+  onSearchChange,
   itemLabel = "results",
   emptyMessage = "No results found.",
   isLoading = false,
+  isFetching = false,
   skeletonRows = pageSize,
   onRowClick,
 }: DataTableProps<TData>) {
   const [searchValue, setSearchValue] = useState("");
   const [globalFilter, setGlobalFilter] = useState("");
+  const [internalFilterValue, setInternalFilterValue] =
+    useState(filterDefaultValue);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize,
   });
+  const lastEmittedSearchRef = useRef("");
+
+  const activeFilterValue = controlledFilterValue ?? internalFilterValue;
+  const activePagination: PaginationState =
+    controlledPageIndex !== undefined
+      ? { pageIndex: controlledPageIndex, pageSize }
+      : pagination;
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const normalized = searchValue.trim();
 
+      if (onSearchChange) {
+        if (normalized !== lastEmittedSearchRef.current) {
+          lastEmittedSearchRef.current = normalized;
+          onSearchChange(normalized);
+        }
+        return;
+      }
+
       if (searchColumnId) {
-        setColumnFilters(
-          normalized ? [{ id: searchColumnId, value: normalized }] : [],
-        );
+        setColumnFilters((prev) => {
+          const withoutSearch = prev.filter(
+            (item) => item.id !== searchColumnId,
+          );
+          return normalized
+            ? [...withoutSearch, { id: searchColumnId, value: normalized }]
+            : withoutSearch;
+        });
       } else {
         setGlobalFilter(normalized);
       }
@@ -239,23 +341,65 @@ export function DataTable<TData extends RowData>({
     }, searchDebounceMs);
 
     return () => clearTimeout(timer);
-  }, [searchValue, searchColumnId, searchDebounceMs]);
+  }, [searchValue, searchColumnId, searchDebounceMs, onSearchChange]);
+
+  function handleFilterSelect(nextValue: string) {
+    if (controlledFilterValue === undefined) {
+      setInternalFilterValue(nextValue);
+    }
+
+    if (onFilterChange) {
+      onFilterChange(nextValue);
+      return;
+    }
+
+    if (filterColumnId) {
+      setColumnFilters((prev) => {
+        const withoutCol = prev.filter((item) => item.id !== filterColumnId);
+        return nextValue && nextValue !== filterDefaultValue
+          ? [...withoutCol, { id: filterColumnId, value: nextValue }]
+          : withoutCol;
+      });
+      setPagination((prev) =>
+        prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 },
+      );
+    }
+  }
+
+  function handlePaginationChange(updater: Updater<PaginationState>) {
+    const next =
+      typeof updater === "function" ? updater(activePagination) : updater;
+
+    if (onPageChange) {
+      onPageChange(next.pageIndex);
+      return;
+    }
+
+    setPagination(next);
+  }
 
   const table = useTable({
     features: dataTableFeatures,
     columns,
     data,
+    manualPagination,
+    pageCount: controlledPageCount,
+    rowCount: controlledRowCount,
     state: {
       columnFilters,
       globalFilter,
       sorting,
-      pagination,
+      pagination: activePagination,
     },
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
     onSortingChange: setSorting,
-    onPaginationChange: setPagination,
+    onPaginationChange: handlePaginationChange,
   });
+
+  const hasFilter = Boolean(
+    showFilter && filterOptions && filterOptions.length > 0,
+  );
 
   if (isLoading) {
     return (
@@ -263,6 +407,7 @@ export function DataTable<TData extends RowData>({
         columns={columns.length}
         rows={skeletonRows}
         showSearch={searchable}
+        showFilter={hasFilter}
       />
     );
   }
@@ -273,13 +418,17 @@ export function DataTable<TData extends RowData>({
   const { pageIndex, pageSize: currentPageSize } = table.state.pagination;
   const startRow = totalCount === 0 ? 0 : pageIndex * currentPageSize + 1;
   const endRow = Math.min((pageIndex + 1) * currentPageSize, totalCount);
+  const paginationItems = getPaginationItems(pageIndex, pageCount);
+  const selectedFilterLabel =
+    filterOptions?.find((option) => option.value === activeFilterValue)
+      ?.label ?? filterPlaceholder;
 
   return (
     <div className="flex flex-col gap-3">
-      {(searchable || toolbar) && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          {searchable ? (
-            <div className="relative w-full">
+      {(searchable || hasFilter || toolbar) && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {searchable && (
+            <div className="relative w-full flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchValue}
@@ -299,15 +448,50 @@ export function DataTable<TData extends RowData>({
                 </button>
               )}
             </div>
-          ) : (
-            <div />
           )}
 
-          {toolbar && <div className="flex items-center gap-2">{toolbar}</div>}
+          {hasFilter && filterOptions && (
+            <Select
+              value={activeFilterValue}
+              onValueChange={(nextValue) => {
+                if (nextValue === null) return;
+                handleFilterSelect(nextValue);
+              }}
+            >
+              <SelectTrigger
+                aria-label={filterPlaceholder}
+                className="w-full shrink-0 capitalize sm:w-48"
+              >
+                <SelectValue placeholder={filterPlaceholder}>
+                  {selectedFilterLabel}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="center">
+                {filterOptions.map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="capitalize"
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {toolbar && (
+            <div className="flex shrink-0 items-center gap-2">{toolbar}</div>
+          )}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div
+        className={cn(
+          "overflow-hidden rounded-lg border border-border bg-card transition-opacity",
+          isFetching && "opacity-70",
+        )}
+      >
         <Table>
           <TableHeader className="bg-muted/40">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -362,7 +546,10 @@ export function DataTable<TData extends RowData>({
               : `Showing ${startRow}–${endRow} of ${totalCount} ${itemLabel}`}
           </p>
 
-          <div className="flex items-center gap-1.5">
+          <nav
+            aria-label="Table pagination"
+            className="flex flex-wrap items-center justify-center gap-1"
+          >
             <Button
               type="button"
               variant="outline"
@@ -371,21 +558,32 @@ export function DataTable<TData extends RowData>({
               disabled={!table.getCanPreviousPage()}
             >
               <ChevronLeft className="size-3.5" />
-              <span>Previous</span>
+              <span className="hidden sm:inline">Previous</span>
             </Button>
 
-            {Array.from({ length: pageCount }).map((_, index) => (
-              <Button
-                key={`page-${index + 1}`}
-                type="button"
-                variant={index === pageIndex ? "default" : "outline"}
-                size="icon-sm"
-                onClick={() => table.setPageIndex(index)}
-                className="tabular-nums"
-              >
-                {index + 1}
-              </Button>
-            ))}
+            {paginationItems.map((item, idx) =>
+              item === "ellipsis" ? (
+                <span
+                  key={`ellipsis-${idx < 3 ? "start" : "end"}`}
+                  aria-hidden="true"
+                  className="inline-flex size-8 items-center justify-center text-muted-foreground"
+                >
+                  <MoreHorizontal className="size-4" />
+                </span>
+              ) : (
+                <Button
+                  key={`page-${item + 1}`}
+                  type="button"
+                  variant={item === pageIndex ? "default" : "outline"}
+                  size="icon-sm"
+                  aria-current={item === pageIndex ? "page" : undefined}
+                  onClick={() => table.setPageIndex(item)}
+                  className="tabular-nums"
+                >
+                  {item + 1}
+                </Button>
+              ),
+            )}
 
             <Button
               type="button"
@@ -394,10 +592,10 @@ export function DataTable<TData extends RowData>({
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
             >
-              <span>Next</span>
+              <span className="hidden sm:inline">Next</span>
               <ChevronRight className="size-3.5" />
             </Button>
-          </div>
+          </nav>
         </footer>
       </div>
     </div>

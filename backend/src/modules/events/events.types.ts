@@ -23,6 +23,7 @@ export type PaginationMeta = {
 
 export type PaginatedEventsResult = {
   events: PublicEvent[];
+  categories: string[];
   pagination: PaginationMeta;
 };
 

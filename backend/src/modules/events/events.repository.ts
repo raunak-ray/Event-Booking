@@ -72,11 +72,14 @@ export class EventsRepository {
 
   async findPaginated(
     filter: ListEventsFilter,
-  ): Promise<{ rows: EventRow[]; total: number }> {
+  ): Promise<{ rows: EventRow[]; categories: string[]; total: number }> {
     const conditions: SQL[] = [];
+    const baseCondition = filter.onlyUpcoming
+      ? gt(events.dateTime, new Date())
+      : undefined;
 
-    if (filter.onlyUpcoming) {
-      conditions.push(gt(events.dateTime, new Date()));
+    if (baseCondition) {
+      conditions.push(baseCondition);
     }
 
     if (
@@ -102,24 +105,32 @@ export class EventsRepository {
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
     const offset = (filter.page - 1) * filter.limit;
 
-    const [countRow] = await db
-      .select({ total: count() })
-      .from(events)
-      .where(whereClause);
+    const categoryExpr = sql<string>`lower(trim(${events.category}))`;
 
-    const rows = await db
-      .select()
-      .from(events)
-      .where(whereClause)
-      .orderBy(
-        filter.onlyUpcoming ? asc(events.dateTime) : desc(events.dateTime),
-      )
-      .limit(filter.limit)
-      .offset(offset);
+    const [countRow, rows, categoryRows] = await Promise.all([
+      db.select({ total: count() }).from(events).where(whereClause),
+      db
+        .select()
+        .from(events)
+        .where(whereClause)
+        .orderBy(
+          filter.onlyUpcoming ? asc(events.dateTime) : desc(events.dateTime),
+        )
+        .limit(filter.limit)
+        .offset(offset),
+      db
+        .selectDistinct({ category: categoryExpr })
+        .from(events)
+        .where(baseCondition)
+        .orderBy(asc(categoryExpr)),
+    ]);
 
     return {
       rows,
-      total: Number(countRow?.total ?? 0),
+      categories: categoryRows
+        .map((item) => item.category)
+        .filter((value) => value.length > 0),
+      total: Number(countRow[0]?.total ?? 0),
     };
   }
 

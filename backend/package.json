@@ -18,6 +18,7 @@
     "docker:up": "docker compose up",
     "docker:down": "docker compose down",
     "seed:users": "tsx scripts/seed-users.ts",
+    "seed:events": "tsx scripts/seed-events.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
