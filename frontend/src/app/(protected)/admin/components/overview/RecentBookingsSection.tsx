@@ -23,7 +23,7 @@ export function RecentBookingsSection({
           </p>
         </div>
         <Link
-          href="/admin/bookings"
+          href="/admin/events"
           className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           Manage all

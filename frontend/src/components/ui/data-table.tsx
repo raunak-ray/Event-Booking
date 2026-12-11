@@ -8,6 +8,7 @@ import {
   createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
+  filterFn_equalsString,
   filterFn_includesString,
   globalFilteringFeature,
   type PaginationState,
@@ -60,6 +61,7 @@ export const dataTableFeatures = tableFeatures({
   sortedRowModel: createSortedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
   filterFns: {
+    equalsString: filterFn_equalsString,
     includesString: filterFn_includesString,
   },
   sortFns: {
@@ -157,6 +159,103 @@ export function DataTableColumnHeader({
         <ArrowUpDown className="size-3.5 opacity-60" />
       )}
     </Button>
+  );
+}
+
+export function DataTablePagination({
+  pageIndex,
+  pageSize,
+  totalCount,
+  pageCount,
+  canPreviousPage,
+  canNextPage,
+  onPreviousPage,
+  onNextPage,
+  onPageIndexChange,
+  itemLabel = "results",
+  className,
+}: {
+  pageIndex: number;
+  pageSize: number;
+  totalCount: number;
+  pageCount: number;
+  canPreviousPage: boolean;
+  canNextPage: boolean;
+  onPreviousPage: () => void;
+  onNextPage: () => void;
+  onPageIndexChange: (pageIndex: number) => void;
+  itemLabel?: string;
+  className?: string;
+}) {
+  const safePageCount = Math.max(pageCount, 1);
+  const startRow = totalCount === 0 ? 0 : pageIndex * pageSize + 1;
+  const endRow = Math.min((pageIndex + 1) * pageSize, totalCount);
+  const paginationItems = getPaginationItems(pageIndex, safePageCount);
+
+  return (
+    <footer
+      className={cn(
+        "flex flex-col items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 sm:flex-row",
+        className,
+      )}
+    >
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {totalCount === 0
+          ? `Showing 0 of 0 ${itemLabel}`
+          : `Showing ${startRow}–${endRow} of ${totalCount} ${itemLabel}`}
+      </p>
+
+      <nav
+        aria-label="Table pagination"
+        className="flex flex-wrap items-center justify-center gap-1"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onPreviousPage}
+          disabled={!canPreviousPage}
+        >
+          <ChevronLeft className="size-3.5" />
+          <span className="hidden sm:inline">Previous</span>
+        </Button>
+
+        {paginationItems.map((item, idx) =>
+          item === "ellipsis" ? (
+            <span
+              key={`ellipsis-${idx < 3 ? "start" : "end"}`}
+              aria-hidden="true"
+              className="inline-flex size-8 items-center justify-center text-muted-foreground"
+            >
+              <MoreHorizontal className="size-4" />
+            </span>
+          ) : (
+            <Button
+              key={`page-${item + 1}`}
+              type="button"
+              variant={item === pageIndex ? "default" : "outline"}
+              size="icon-sm"
+              aria-current={item === pageIndex ? "page" : undefined}
+              onClick={() => onPageIndexChange(item)}
+              className="tabular-nums"
+            >
+              {item + 1}
+            </Button>
+          ),
+        )}
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onNextPage}
+          disabled={!canNextPage}
+        >
+          <span className="hidden sm:inline">Next</span>
+          <ChevronRight className="size-3.5" />
+        </Button>
+      </nav>
+    </footer>
   );
 }
 
@@ -416,9 +515,6 @@ export function DataTable<TData extends RowData>({
   const totalCount = table.getRowCount();
   const pageCount = Math.max(table.getPageCount(), 1);
   const { pageIndex, pageSize: currentPageSize } = table.state.pagination;
-  const startRow = totalCount === 0 ? 0 : pageIndex * currentPageSize + 1;
-  const endRow = Math.min((pageIndex + 1) * currentPageSize, totalCount);
-  const paginationItems = getPaginationItems(pageIndex, pageCount);
   const selectedFilterLabel =
     filterOptions?.find((option) => option.value === activeFilterValue)
       ?.label ?? filterPlaceholder;
@@ -539,64 +635,18 @@ export function DataTable<TData extends RowData>({
           </TableBody>
         </Table>
 
-        <footer className="flex flex-col items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 sm:flex-row">
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {totalCount === 0
-              ? `Showing 0 of 0 ${itemLabel}`
-              : `Showing ${startRow}–${endRow} of ${totalCount} ${itemLabel}`}
-          </p>
-
-          <nav
-            aria-label="Table pagination"
-            className="flex flex-wrap items-center justify-center gap-1"
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              <ChevronLeft className="size-3.5" />
-              <span className="hidden sm:inline">Previous</span>
-            </Button>
-
-            {paginationItems.map((item, idx) =>
-              item === "ellipsis" ? (
-                <span
-                  key={`ellipsis-${idx < 3 ? "start" : "end"}`}
-                  aria-hidden="true"
-                  className="inline-flex size-8 items-center justify-center text-muted-foreground"
-                >
-                  <MoreHorizontal className="size-4" />
-                </span>
-              ) : (
-                <Button
-                  key={`page-${item + 1}`}
-                  type="button"
-                  variant={item === pageIndex ? "default" : "outline"}
-                  size="icon-sm"
-                  aria-current={item === pageIndex ? "page" : undefined}
-                  onClick={() => table.setPageIndex(item)}
-                  className="tabular-nums"
-                >
-                  {item + 1}
-                </Button>
-              ),
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              <span className="hidden sm:inline">Next</span>
-              <ChevronRight className="size-3.5" />
-            </Button>
-          </nav>
-        </footer>
+        <DataTablePagination
+          pageIndex={pageIndex}
+          pageSize={currentPageSize}
+          totalCount={totalCount}
+          pageCount={pageCount}
+          canPreviousPage={table.getCanPreviousPage()}
+          canNextPage={table.getCanNextPage()}
+          onPreviousPage={() => table.previousPage()}
+          onNextPage={() => table.nextPage()}
+          onPageIndexChange={(nextIndex) => table.setPageIndex(nextIndex)}
+          itemLabel={itemLabel}
+        />
       </div>
     </div>
   );

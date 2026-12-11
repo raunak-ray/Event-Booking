@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AdminHeader } from "./components/AdminHeader";
 import { AppSidebar } from "./components/AppSidebar";
@@ -9,9 +10,15 @@ export default function AdminLayout({
 }) {
   return (
     <SidebarProvider className="h-full min-h-0! overflow-hidden">
-      <AppSidebar />
+      <Suspense fallback={<div className="hidden w-64 shrink-0 md:block" />}>
+        <AppSidebar />
+      </Suspense>
       <SidebarInset className="min-h-0 overflow-hidden md:border md:border-border">
-        <AdminHeader />
+        <Suspense
+          fallback={<div className="h-16 shrink-0 border-b border-border" />}
+        >
+          <AdminHeader />
+        </Suspense>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col justify-between gap-6 p-4 sm:p-6">
             <div>{children}</div>
