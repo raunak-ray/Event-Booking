@@ -308,6 +308,48 @@ describe("Bookings Module API", () => {
       });
       expect(updatedEvent?.seatsAvailable).toBe(2);
     });
+
+    it("allows only one customer to claim the last available seat", async () => {
+      const lastSeatEvent = await seedEvent({
+        eventCode: "LAST-2026-01",
+        totalSeats: 1,
+        seatsAvailable: 1,
+      });
+
+      const [firstRes, secondRes] = await Promise.all([
+        request(app)
+          .post("/api/bookings")
+          .set("Authorization", `Bearer ${userToken}`)
+          .send({ eventId: lastSeatEvent.id, quantity: 1 }),
+        request(app)
+          .post("/api/bookings")
+          .set("Authorization", `Bearer ${otherUserToken}`)
+          .send({ eventId: lastSeatEvent.id, quantity: 1 }),
+      ]);
+
+      const statuses = [firstRes.status, secondRes.status].sort();
+      expect(statuses).toEqual([201, 409]);
+
+      const successfulRes = [firstRes, secondRes].find(
+        (res) => res.status === 201,
+      );
+      expect(successfulRes?.body.data.booking).toMatchObject({
+        eventId: lastSeatEvent.id,
+        quantity: 1,
+        status: "confirmed",
+      });
+
+      const bookingRows = await db.query.bookings.findMany({
+        where: (table, { eq }) => eq(table.eventId, lastSeatEvent.id),
+      });
+      expect(bookingRows).toHaveLength(1);
+      expect(bookingRows[0]?.quantity).toBe(1);
+
+      const updatedEvent = await db.query.events.findFirst({
+        where: (table, { eq }) => eq(table.id, lastSeatEvent.id),
+      });
+      expect(updatedEvent?.seatsAvailable).toBe(0);
+    });
   });
 
   describe("GET /api/bookings/me & GET /api/bookings/:id", () => {
