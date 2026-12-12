@@ -137,6 +137,13 @@ export const events = {
     return res.data;
   },
 
+  getByCode: async (eventCode: string) => {
+    const res = await apiClient.get<ApiResponse<{ event: EventItem }>>(
+      `/events/${encodeURIComponent(eventCode)}`,
+    );
+    return res.data;
+  },
+
   getAdminStats: async () => {
     const res = await apiClient.get<ApiResponse<{ stats: AdminEventStats }>>(
       "/events/admin/stats",
