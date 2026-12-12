@@ -5,7 +5,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app";
 import { db } from "../src/config/database";
-import { events, users } from "../src/db/schema/index";
+import { bookings, events, users } from "../src/db/schema/index";
 
 const UPLOAD_DIR = path.resolve(process.cwd(), "uploads/events");
 
@@ -38,13 +38,17 @@ describe("Events Admin API", () => {
   const createdFiles: string[] = [];
 
   beforeEach(async () => {
+    await db.delete(bookings);
     await db.delete(events);
     await db.delete(users);
     adminToken = await createAndLoginUser("admin", "admin@ticketry.io");
     userToken = await createAndLoginUser("user", "user@ticketry.io");
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await db.delete(bookings);
+    await db.delete(events);
+    await db.delete(users);
     for (const filePath of createdFiles) {
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
@@ -316,6 +320,36 @@ describe("Events Admin API", () => {
         .set("Authorization", `Bearer ${adminToken}`);
       expect(againRes.status).toBe(404);
     });
+
+    it("blocks deleting an event with existing bookings and returns 409 Conflict", async () => {
+      const created = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          eventCode: "EVT-LOCKED",
+          name: "Locked Event",
+          venue: "Bengaluru",
+          category: "conference",
+          dateTime: futureIso(8),
+          ticketPrice: 999,
+          seatsAvailable: 40,
+        });
+
+      const eventId = created.body.data.event.id as number;
+
+      await request(app)
+        .post("/api/bookings")
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ eventId, quantity: 2 });
+
+      const delRes = await request(app)
+        .delete(`/api/events/${eventId}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(delRes.status).toBe(409);
+      expect(delRes.body.code).toBe("CONFLICT");
+      expect(delRes.body.message).toMatch(/booking/i);
+    });
   });
 
   describe("GET /api/events & GET /api/events/admin (Page/Offset Pagination)", () => {
@@ -543,12 +577,12 @@ describe("Events Admin API", () => {
         },
       ]);
 
-      const res = await request(app)
+      const statsRes = await request(app)
         .get("/api/events/admin/stats")
         .set("Authorization", `Bearer ${adminToken}`);
 
-      expect(res.status).toBe(200);
-      expect(res.body.data.stats).toEqual({
+      expect(statsRes.status).toBe(200);
+      expect(statsRes.body.data.stats).toEqual({
         totalEvents: 3,
         totalCategories: 2,
         upcomingEvents: 2,
@@ -556,6 +590,29 @@ describe("Events Admin API", () => {
         totalBookings: 0,
         totalTicketsSold: 15,
       });
+    });
+
+    it("retrieves a single public event by eventCode and returns 404 for unknown codes", async () => {
+      await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          eventCode: "GET-BY-CODE",
+          name: "Code Lookup Concert",
+          venue: "Mumbai",
+          category: "concert",
+          dateTime: futureIso(5),
+          ticketPrice: 750,
+          seatsAvailable: 60,
+        });
+
+      const foundRes = await request(app).get("/api/events/get-by-code");
+      expect(foundRes.status).toBe(200);
+      expect(foundRes.body.data.event.eventCode).toBe("GET-BY-CODE");
+
+      const missingRes = await request(app).get("/api/events/NO-SUCH-CODE");
+      expect(missingRes.status).toBe(404);
+      expect(missingRes.body.code).toBe("NOT_FOUND");
     });
   });
 });
