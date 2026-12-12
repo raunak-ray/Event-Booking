@@ -6,6 +6,7 @@ import type { EventsService } from "./events.service";
 import type {
   AddSeatsInput,
   CreateEventInput,
+  EventCodeParam,
   EventIdParam,
   ListEventsQuery,
   UpdateEventInput,
@@ -42,6 +43,17 @@ export class EventsController {
       statusCode: 200,
       message: "Admin events retrieved successfully",
       data,
+    });
+  };
+
+  getByCode = async (req: Request, res: Response): Promise<Response> => {
+    const { eventCode } = req.params as unknown as EventCodeParam;
+    const event = await this.eventsService.getByCode(eventCode);
+
+    return successResponse(res, {
+      statusCode: 200,
+      message: "Event retrieved successfully",
+      data: { event },
     });
   };
 

@@ -6,6 +6,7 @@ import { env } from "./config/env";
 import errorMiddleware from "./middleware/error.middleware";
 import notFoundMiddleware from "./middleware/notFound.middleware";
 import { authRouter } from "./modules/auth/auth.routes";
+import { bookingsRouter } from "./modules/bookings/bookings.routes";
 import { eventsRouter } from "./modules/events/events.routes";
 import { getTimeStamp } from "./utils/helpers";
 import { successResponse } from "./utils/responseHelpers";
@@ -38,6 +39,7 @@ app.get("/health", (_req: Request, res: Response) =>
 // Feature modules
 app.use("/api/auth", authRouter);
 app.use("/api/events", eventsRouter);
+app.use("/api/bookings", bookingsRouter);
 
 // Unknown routes → 404, then every error gets formatted in one place.
 app.use(notFoundMiddleware);

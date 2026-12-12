@@ -8,6 +8,7 @@ import { EventsService } from "./events.service";
 import {
   addSeatsSchema,
   createEventSchema,
+  eventCodeParamSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
   updateEventSchema,
@@ -38,6 +39,12 @@ eventsRouter.get(
   authMiddleware.requireRole("admin"),
   validate(listEventsQuerySchema, "query"),
   eventsController.listAdmin,
+);
+
+eventsRouter.get(
+  "/:eventCode",
+  validate(eventCodeParamSchema, "params"),
+  eventsController.getByCode,
 );
 
 eventsRouter.post(

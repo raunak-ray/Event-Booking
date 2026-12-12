@@ -7,6 +7,15 @@ export const eventIdParamSchema = z.object({
     .min(1, "Invalid event ID"),
 });
 
+export const eventCodeParamSchema = z.object({
+  eventCode: z
+    .string("Event code is required")
+    .trim()
+    .min(1, "Event code is required")
+    .max(50, "Event code cannot exceed 50 characters")
+    .transform((value) => value.toUpperCase()),
+});
+
 export const listEventsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
@@ -72,6 +81,7 @@ export const addSeatsSchema = z.object({
 });
 
 export type EventIdParam = z.infer<typeof eventIdParamSchema>;
+export type EventCodeParam = z.infer<typeof eventCodeParamSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
