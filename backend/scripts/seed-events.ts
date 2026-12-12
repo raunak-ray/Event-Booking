@@ -71,7 +71,6 @@ const SEED_EVENTS = [
     dateTime: daysFromNow(3, 20),
     pricePaise: 149900,
     totalSeats: 180,
-    seatsAvailable: 64,
   },
   {
     eventCode: "CNF-2026-02",
@@ -80,10 +79,9 @@ const SEED_EVENTS = [
       "Full-day practitioner summit on design tokens, accessibility, and multi-brand UI architecture.",
     venue: "KTPO Convention Centre, Bengaluru",
     category: "conference",
-    dateTime: daysFromNow(7, 9),
+    dateTime: daysFromNow(6, 9),
     pricePaise: 299900,
     totalSeats: 350,
-    seatsAvailable: 142,
   },
   {
     eventCode: "CON-2026-03",
@@ -92,10 +90,9 @@ const SEED_EVENTS = [
       "Open-air indie rock showcase with three regional headliners under the night sky.",
     venue: "JLN Amphitheater, New Delhi",
     category: "concert",
-    dateTime: daysFromNow(12, 18),
+    dateTime: daysFromNow(9, 18),
     pricePaise: 119900,
     totalSeats: 500,
-    seatsAvailable: 0,
   },
   {
     eventCode: "SPT-2026-04",
@@ -104,10 +101,9 @@ const SEED_EVENTS = [
       "High-tempo indoor 5-a-side championship semifinals with courtside seating.",
     venue: "Sardar Vallabhbhai Patel Indoor Stadium, Mumbai",
     category: "sports",
-    dateTime: daysFromNow(15, 19),
+    dateTime: daysFromNow(12, 19),
     pricePaise: 79900,
     totalSeats: 400,
-    seatsAvailable: 215,
   },
   {
     eventCode: "THT-2026-05",
@@ -116,10 +112,9 @@ const SEED_EVENTS = [
       "Contemporary stage production with live chamber scoring and minimalist set design.",
     venue: "Prithvi Theatre, Mumbai",
     category: "theatre",
-    dateTime: daysFromNow(18, 19),
+    dateTime: daysFromNow(15, 19),
     pricePaise: 65000,
     totalSeats: 160,
-    seatsAvailable: 48,
   },
   {
     eventCode: "CNF-2026-06",
@@ -128,10 +123,9 @@ const SEED_EVENTS = [
       "Deep-dive talks on evaluation harnesses, inference latency, and production agent patterns.",
     venue: "HICC Novotel, Hyderabad",
     category: "conference",
-    dateTime: daysFromNow(22, 10),
+    dateTime: daysFromNow(18, 10),
     pricePaise: 349900,
     totalSeats: 280,
-    seatsAvailable: 95,
   },
   {
     eventCode: "CON-2026-07",
@@ -140,10 +134,9 @@ const SEED_EVENTS = [
       "Sixty-piece philharmonic ensemble performing classical and cinematic repertoire.",
     venue: "NCPA Jamshed Bhabha Theatre, Mumbai",
     category: "concert",
-    dateTime: daysFromNow(28, 19),
+    dateTime: daysFromNow(21, 19),
     pricePaise: 249900,
     totalSeats: 300,
-    seatsAvailable: 120,
   },
   {
     eventCode: "SPT-2026-08",
@@ -152,10 +145,9 @@ const SEED_EVENTS = [
       "21.1km timed coastal route with pacing teams, hydration zones, and finisher medals.",
     venue: "Marine Drive Promenade, Kochi",
     category: "sports",
-    dateTime: daysFromNow(33, 6),
+    dateTime: daysFromNow(24, 6),
     pricePaise: 99900,
     totalSeats: 800,
-    seatsAvailable: 430,
   },
   {
     eventCode: "THT-2026-09",
@@ -164,10 +156,9 @@ const SEED_EVENTS = [
       "Five short solo plays exploring urban memory, ambition, and family.",
     venue: "Ranga Shankara, Bengaluru",
     category: "theatre",
-    dateTime: daysFromNow(38, 20),
+    dateTime: daysFromNow(27, 20),
     pricePaise: 55000,
     totalSeats: 200,
-    seatsAvailable: 88,
   },
   {
     eventCode: "CNF-2026-10",
@@ -176,37 +167,124 @@ const SEED_EVENTS = [
       "Workshops on PostgreSQL internals, observability pipelines, and zero-downtime deployments.",
     venue: "JW Marriott Convention Hall, Pune",
     category: "conference",
-    dateTime: daysFromNow(45, 9),
+    dateTime: daysFromNow(30, 9),
     pricePaise: 219900,
     totalSeats: 240,
-    seatsAvailable: 175,
   },
   {
-    eventCode: "THT-2025-11",
-    name: "Monsoon Stage Classics",
-    description: "Archived festival matinee staging classic regional plays.",
-    venue: "Academy of Fine Arts, Kolkata",
-    category: "theatre",
-    dateTime: daysFromNow(-6, 18),
-    pricePaise: 45000,
+    eventCode: "WRK-2026-11",
+    name: "TypeScript & Drizzle ORM Deep Dive",
+    description:
+      "Hands-on backend workshop building type-safe transactional APIs and schema migrations.",
+    venue: "91springboard Indiranagar, Bengaluru",
+    category: "workshop",
+    dateTime: daysFromNow(33, 10),
+    pricePaise: 129900,
+    totalSeats: 80,
+  },
+  {
+    eventCode: "CMD-2026-12",
+    name: "Friday Night Standup Collective",
+    description:
+      "Ninety minutes of crisp observational comedy featuring five touring comics.",
+    venue: "Habitat Comedy & Music Cafe, Mumbai",
+    category: "comedy",
+    dateTime: daysFromNow(36, 20),
+    pricePaise: 49900,
+    totalSeats: 140,
+  },
+  {
+    eventCode: "EXH-2026-13",
+    name: "Bauhaus & Modern Industrial Objects",
+    description:
+      "Curated design exhibition showcasing archival furniture, lighting, and graphic typography.",
+    venue: "National Gallery of Modern Art, New Delhi",
+    category: "exhibition",
+    dateTime: daysFromNow(39, 11),
+    pricePaise: 35000,
+    totalSeats: 220,
+  },
+  {
+    eventCode: "FST-2026-14",
+    name: "Sunburn Acoustic Garden Sessions",
+    description:
+      "Sunset electronic-acoustic fusion festival with artisanal food pop-ups and vinyl stalls.",
+    venue: "Mahalaxmi Lawns, Pune",
+    category: "festival",
+    dateTime: daysFromNow(42, 17),
+    pricePaise: 189900,
+    totalSeats: 600,
+  },
+  {
+    eventCode: "WRK-2026-15",
+    name: "Open Source Builders Meetup",
+    description:
+      "Community lightning talks, live code reviews, and contributor onboarding sprints.",
+    venue: "T-Hub Phase 2, Hyderabad",
+    category: "workshop",
+    dateTime: daysFromNow(45, 16),
+    pricePaise: 0,
     totalSeats: 150,
-    seatsAvailable: 20,
   },
   {
-    eventCode: "SPT-2025-12",
-    name: "City Open Badminton Cup",
-    description: "Completed regional invitational singles and doubles finals.",
-    venue: "Kanteerava Indoor Stadium, Bengaluru",
+    eventCode: "CMD-2026-16",
+    name: "Improv Unleashed Live Special",
+    description:
+      "Unscripted audience-prompted improv games and musical comedy sketches.",
+    venue: "Medai The Stage, Chennai",
+    category: "comedy",
+    dateTime: daysFromNow(48, 19),
+    pricePaise: 59900,
+    totalSeats: 180,
+  },
+  {
+    eventCode: "SPT-2026-17",
+    name: "Deccan Cycling Criterium 2026",
+    description:
+      "Closed-circuit twilight road race with spectator grandstands and team pit lanes.",
+    venue: "Necklace Road Circuit, Hyderabad",
     category: "sports",
-    dateTime: daysFromNow(-14, 17),
-    pricePaise: 60000,
-    totalSeats: 300,
-    seatsAvailable: 45,
+    dateTime: daysFromNow(51, 17),
+    pricePaise: 45000,
+    totalSeats: 320,
+  },
+  {
+    eventCode: "EXH-2026-18",
+    name: "Interactive Light & Sound Biennale",
+    description:
+      "Large-scale kinetic sculptures and spatial audio rooms created by digital artists.",
+    venue: "Victoria Memorial Courtyard, Kolkata",
+    category: "exhibition",
+    dateTime: daysFromNow(54, 18),
+    pricePaise: 85000,
+    totalSeats: 260,
+  },
+  {
+    eventCode: "FST-2026-19",
+    name: "Heritage Folk & Fusion Nights",
+    description:
+      "Three-hour open courtyard celebration uniting traditional ensembles with modern strings.",
+    venue: "Jawahar Kala Kendra, Jaipur",
+    category: "festival",
+    dateTime: daysFromNow(57, 19),
+    pricePaise: 135000,
+    totalSeats: 420,
+  },
+  {
+    eventCode: "CON-2026-20",
+    name: "Community Terrace Vinyl Listening Night",
+    description:
+      "Free public rooftop session spinning classic soul, funk, and ambient records on analog hi-fi.",
+    venue: "Sabarmati Riverfront Amphitheatre, Ahmedabad",
+    category: "concert",
+    dateTime: daysFromNow(60, 18),
+    pricePaise: 0,
+    totalSeats: 250,
   },
 ] as const;
 
 async function seedEvents(): Promise<void> {
-  console.log("Seeding Ticketry development events with images...\n");
+  console.log("Seeding 20 fresh Ticketry events with images...\n");
 
   for (const item of SEED_EVENTS) {
     const [existing] = await db
@@ -216,7 +294,7 @@ async function seedEvents(): Promise<void> {
       .limit(1);
 
     const priceInr = (item.pricePaise / 100).toFixed(2);
-    const summary = `${item.eventCode} | ${item.name} | ${item.category} | INR ${priceInr} | Seats: ${item.seatsAvailable}/${item.totalSeats}`;
+    const summary = `${item.eventCode} | ${item.name} | ${item.category} | INR ${priceInr} | Seats: ${item.totalSeats}`;
 
     if (existing) {
       if (localUploadExists(existing.imageUrl)) {
@@ -245,7 +323,7 @@ async function seedEvents(): Promise<void> {
       dateTime: item.dateTime,
       pricePaise: item.pricePaise,
       totalSeats: item.totalSeats,
-      seatsAvailable: item.seatsAvailable,
+      seatsAvailable: item.totalSeats,
     });
 
     console.log(`[CREATED] ${summary} | Image: ${imageUrl}`);
