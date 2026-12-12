@@ -119,6 +119,24 @@ function buildEventRequestBody(
 }
 
 export const events = {
+  getPublicEvents: async (params?: ListEventsParams) => {
+    const res = await apiClient.get<ApiResponse<PaginatedEventsResult>>(
+      "/events",
+      {
+        params: {
+          page: params?.page,
+          limit: params?.limit,
+          search: params?.search?.trim() || undefined,
+          category:
+            params?.category && params.category !== "all"
+              ? params.category
+              : undefined,
+        },
+      },
+    );
+    return res.data;
+  },
+
   getAdminStats: async () => {
     const res = await apiClient.get<ApiResponse<{ stats: AdminEventStats }>>(
       "/events/admin/stats",
