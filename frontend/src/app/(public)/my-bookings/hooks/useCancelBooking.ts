@@ -10,6 +10,7 @@ export function useCancelBooking() {
     mutationFn: (bookingId: number) => bookings.cancelBooking(bookingId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
       queryClient.invalidateQueries({ queryKey: ["public", "events"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "events"] });
     },

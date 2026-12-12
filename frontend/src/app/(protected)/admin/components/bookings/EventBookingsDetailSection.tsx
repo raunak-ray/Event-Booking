@@ -1,8 +1,10 @@
 "use client";
 
 import axios from "axios";
-import { ArrowLeft, Pencil, RefreshCw } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { encodeEventCode } from "@/lib/event-id";
 import { cn } from "@/lib/utils";
 import { useAdminEventByCode } from "../../hooks/useAdminEventByCode";
-import { DUMMY_EVENT_BOOKINGS } from "./bookings.data";
+import { AddSeatsDialog } from "../events/AddSeatsDialog";
+import { DeleteEventDialog } from "../events/DeleteEventDialog";
 import {
   EventBookingsTable,
   EventBookingsTableSkeleton,
@@ -29,6 +32,10 @@ export function EventBookingsDetailSection({
 }: {
   eventCode: string;
 }) {
+  const router = useRouter();
+  const [addSeatsOpen, setAddSeatsOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
   const { event, isPending, isError, error, refetch, isFetching } =
     useAdminEventByCode(eventCode);
 
@@ -116,20 +123,56 @@ export function EventBookingsDetailSection({
           </h1>
         </div>
 
-        <Link
-          href={`/admin/events/${encodeEventCode(event.eventCode)}/edit`}
-          className={cn(
-            buttonVariants({ variant: "outline", size: "sm" }),
-            "shrink-0",
-          )}
-        >
-          <Pencil className="size-3.5" />
-          <span>Edit Event</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setAddSeatsOpen(true)}
+          >
+            <Plus className="size-3.5" />
+            <span>Add Seats</span>
+          </Button>
+
+          <Link
+            href={`/admin/events/${encodeEventCode(event.eventCode)}/edit`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "shrink-0",
+            )}
+          >
+            <Pencil className="size-3.5" />
+            <span>Edit Event</span>
+          </Link>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2 className="size-3.5" />
+            <span>Delete</span>
+          </Button>
+        </div>
       </div>
 
       <EventSummaryCard event={event} />
-      <EventBookingsTable data={DUMMY_EVENT_BOOKINGS} />
+      <EventBookingsTable eventCode={event.eventCode} />
+
+      <AddSeatsDialog
+        event={event}
+        open={addSeatsOpen}
+        onOpenChange={setAddSeatsOpen}
+      />
+
+      <DeleteEventDialog
+        event={event}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onDeleted={() => router.push("/admin/events")}
+      />
     </div>
   );
 }
@@ -142,7 +185,11 @@ export function EventBookingsDetailSkeleton() {
           <Skeleton className="h-8 w-24" />
           <Skeleton className="h-6 w-56" />
         </div>
-        <Skeleton className="h-8 w-28" />
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-8 w-20" />
+        </div>
       </div>
       <EventSummaryCardSkeleton />
       <EventBookingsTableSkeleton />
