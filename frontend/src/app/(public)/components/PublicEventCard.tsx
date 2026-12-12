@@ -73,7 +73,7 @@ export function PublicEventCard({ event }: { event: EventItem }) {
 
   return (
     <Card className="group flex h-full flex-col gap-0 overflow-visible rounded-2xl py-0 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-      <EventMedia event={event} isSoldOut={isSoldOut} />
+      <EventMedia event={event} />
       <EventCardBody event={event} seatState={seatState} />
       <TicketCutout className="my-1" />
       <EventCardStub event={event} href={href} isSoldOut={isSoldOut} />
@@ -131,13 +131,7 @@ function EventCardStub({
   );
 }
 
-function EventMedia({
-  event,
-  isSoldOut,
-}: {
-  event: EventItem;
-  isSoldOut: boolean;
-}) {
+function EventMedia({ event }: { event: EventItem }) {
   return (
     <div className="relative aspect-16/10 w-full overflow-hidden rounded-t-2xl bg-muted">
       <EventImage imageUrl={event.imageUrl} name={event.name} />

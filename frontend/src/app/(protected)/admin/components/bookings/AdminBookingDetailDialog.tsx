@@ -149,61 +149,61 @@ export function AdminBookingDetailDialog({
               </div>
 
               <dl className="flex flex-col gap-2.5 text-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="inline-flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
                     <Ticket className="size-4" />
                     <span>Event</span>
                   </dt>
-                  <dd className="text-right font-medium text-foreground">
+                  <dd className="min-w-0 text-right font-medium text-foreground wrap-break-word">
                     {booking.event.name} ({booking.event.eventCode})
                   </dd>
                 </div>
 
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="inline-flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
                     <Calendar className="size-4" />
                     <span>Event Date</span>
                   </dt>
-                  <dd className="text-right text-foreground tabular-nums">
+                  <dd className="min-w-0 text-right text-foreground tabular-nums">
                     {formatBookingDateTime(booking.event.dateTime).shortDate} ·{" "}
                     {formatBookingDateTime(booking.event.dateTime).time}
                   </dd>
                 </div>
 
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="inline-flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
                     <MapPin className="size-4" />
                     <span>Venue</span>
                   </dt>
-                  <dd className="text-right text-foreground">
+                  <dd className="min-w-0 text-right text-foreground wrap-break-word">
                     {booking.event.venue}
                   </dd>
                 </div>
 
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="inline-flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
                     <User className="size-4" />
                     <span>Attendee</span>
                   </dt>
-                  <dd className="text-right text-foreground">
+                  <dd className="min-w-0 text-right text-foreground wrap-break-word">
                     {booking.attendeeName}
                     {booking.user?.email ? (
-                      <span className="block text-xs text-muted-foreground">
+                      <span className="block break-all text-xs text-muted-foreground">
                         {booking.user.email}
                       </span>
                     ) : null}
                   </dd>
                 </div>
 
-                <div className="flex items-start justify-between gap-4 border-t border-border pt-2.5">
-                  <dt className="inline-flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-start justify-between gap-3 border-t border-border pt-2.5">
+                  <dt className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
                     <CreditCard className="size-4" />
                     <span>
                       Total ({booking.quantity} ×{" "}
                       {formatBookingAmount(booking.unitPrice)})
                     </span>
                   </dt>
-                  <dd className="text-right font-semibold text-foreground tabular-nums">
+                  <dd className="min-w-0 text-right font-semibold text-foreground tabular-nums">
                     {formatBookingAmount(booking.totalPrice)}
                   </dd>
                 </div>
