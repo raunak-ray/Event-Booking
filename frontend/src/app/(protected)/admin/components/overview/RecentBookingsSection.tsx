@@ -1,16 +1,11 @@
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { RecentBooking } from "./overview.data";
 import {
   RecentBookingsTable,
   RecentBookingsTableSkeleton,
 } from "./RecentBookingsTable";
 
-export function RecentBookingsSection({
-  bookings,
-}: {
-  bookings: RecentBooking[];
-}) {
+export function RecentBookingsSection() {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex justify-between gap-4">
@@ -19,18 +14,19 @@ export function RecentBookingsSection({
             Recent Bookings
           </h2>
           <p className="text-sm text-muted-foreground">
-            Latest ticket orders across all active events.
+            Latest ticket orders across all active events. Click any booking ID
+            to inspect details.
           </p>
         </div>
         <Link
           href="/admin/events"
           className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          Manage all
+          Manage events
         </Link>
       </div>
 
-      <RecentBookingsTable data={bookings} />
+      <RecentBookingsTable />
     </section>
   );
 }

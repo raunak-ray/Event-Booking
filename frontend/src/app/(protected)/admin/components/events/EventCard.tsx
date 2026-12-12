@@ -1,7 +1,8 @@
-import { ArrowRight, Ticket } from "lucide-react";
+import { ArrowRight, Pencil, Plus, Ticket, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { EventItem } from "@/api/events.api";
 import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { encodeEventCode } from "@/lib/event-id";
 import { cn } from "@/lib/utils";
@@ -18,10 +19,20 @@ const dateFormatter = new Intl.DateTimeFormat("en-IN", {
   year: "numeric",
 });
 
-export function EventCard({ event }: { event: EventItem }) {
+export function EventCard({
+  event,
+  onAddSeats,
+  onDelete,
+}: {
+  event: EventItem;
+  onAddSeats: (event: EventItem) => void;
+  onDelete: (event: EventItem) => void;
+}) {
   const soldSeats = Math.max(0, event.totalSeats - event.seatsAvailable);
   const revenue = soldSeats * event.ticketPrice;
-  const href = `/admin/events/${encodeEventCode(event.eventCode)}`;
+  const encodedCode = encodeEventCode(event.eventCode);
+  const href = `/admin/events/${encodedCode}`;
+  const editHref = `/admin/events/${encodedCode}/edit`;
 
   const seatStatus =
     event.seatsAvailable <= 0
@@ -37,11 +48,11 @@ export function EventCard({ event }: { event: EventItem }) {
           };
 
   return (
-    <Link
-      href={href}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
-    >
-      <div className="aspect-16/10 w-full overflow-hidden border-b border-border bg-muted">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/50 hover:shadow-md">
+      <Link
+        href={href}
+        className="block aspect-16/10 w-full overflow-hidden border-b border-border bg-muted"
+      >
         {event.imageUrl ? (
           // biome-ignore lint/performance/noImgElement: Event banners load from local Express /uploads proxy
           <img
@@ -54,7 +65,7 @@ export function EventCard({ event }: { event: EventItem }) {
             <Ticket className="size-8 opacity-40" />
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div>
@@ -66,9 +77,11 @@ export function EventCard({ event }: { event: EventItem }) {
               {event.eventCode}
             </span>
           </div>
-          <h3 className="mt-3 text-base font-semibold tracking-tight text-foreground">
-            {event.name}
-          </h3>
+          <Link href={href} className="mt-3 block">
+            <h3 className="text-base font-semibold tracking-tight text-foreground transition-colors hover:text-primary">
+              {event.name}
+            </h3>
+          </Link>
           <p className="mt-1 text-sm text-muted-foreground">
             {dateFormatter.format(new Date(event.dateTime))} · {event.venue}
           </p>
@@ -107,14 +120,47 @@ export function EventCard({ event }: { event: EventItem }) {
             >
               {seatStatus.label}
             </span>
-            <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+            <Link
+              href={href}
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
               <span>View Bookings</span>
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </span>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-1.5 border-t border-border pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              onClick={() => onAddSeats(event)}
+            >
+              <Plus className="size-3.5" />
+              <span>Add Seats</span>
+            </Button>
+            <Link
+              href={editHref}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <Pencil className="size-3.5" />
+              <span>Edit</span>
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Delete ${event.name}`}
+              onClick={() => onDelete(event)}
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
           </div>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -140,6 +186,11 @@ export function EventCardSkeleton() {
           <div className="flex items-center justify-between border-t border-dashed border-border pt-3">
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-4 w-28" />
+          </div>
+          <div className="flex items-center gap-1.5 border-t border-border pt-3">
+            <Skeleton className="h-8 flex-1" />
+            <Skeleton className="h-8 w-16" />
+            <Skeleton className="size-8" />
           </div>
         </div>
       </div>

@@ -192,4 +192,19 @@ export const events = {
     );
     return res.data;
   },
+
+  deleteEvent: async (id: number) => {
+    const res = await apiClient.delete<ApiResponse<{ event: EventItem }>>(
+      `/events/${id}`,
+    );
+    return res.data;
+  },
+
+  addSeats: async (id: number, seats: number) => {
+    const res = await apiClient.post<ApiResponse<{ event: EventItem }>>(
+      `/events/${id}/add-seats`,
+      { seats },
+    );
+    return res.data;
+  },
 };

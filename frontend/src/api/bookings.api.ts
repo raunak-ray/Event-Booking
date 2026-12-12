@@ -17,6 +17,12 @@ export type BookingEventSummary = {
   seatsAvailable: number;
 };
 
+export type BookingUserSummary = {
+  id: string;
+  name: string;
+  email: string;
+};
+
 export type BookingItem = {
   id: number;
   bookingCode: string;
@@ -33,8 +39,17 @@ export type BookingItem = {
   event: BookingEventSummary;
 };
 
+export type AdminBookingItem = BookingItem & {
+  user: BookingUserSummary;
+};
+
 export type PaginatedBookingsResult = {
   bookings: BookingItem[];
+  pagination: PaginationMeta;
+};
+
+export type AdminPaginatedBookingsResult = {
+  bookings: AdminBookingItem[];
   pagination: PaginationMeta;
 };
 
@@ -43,6 +58,15 @@ export type ListMyBookingsParams = {
   limit?: number;
   status?: BookingStatus | "all";
   timeframe?: BookingTimeframe;
+};
+
+export type ListAdminBookingsParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: BookingStatus | "all";
+  eventId?: number;
+  eventCode?: string;
 };
 
 export type CreateBookingPayload = {
@@ -75,10 +99,37 @@ export const bookings = {
     return res.data;
   },
 
-  cancelBooking: async (bookingId: number) => {
-    const res = await apiClient.post<ApiResponse<{ booking: BookingItem }>>(
-      `/bookings/${bookingId}/cancel`,
+  getAdminBookings: async (params?: ListAdminBookingsParams) => {
+    const res = await apiClient.get<ApiResponse<AdminPaginatedBookingsResult>>(
+      "/bookings/admin",
+      {
+        params: {
+          page: params?.page,
+          limit: params?.limit,
+          search: params?.search?.trim() || undefined,
+          status:
+            params?.status && params.status !== "all"
+              ? params.status
+              : undefined,
+          eventId: params?.eventId,
+          eventCode: params?.eventCode?.trim() || undefined,
+        },
+      },
     );
+    return res.data;
+  },
+
+  getBookingById: async (bookingId: number) => {
+    const res = await apiClient.get<
+      ApiResponse<{ booking: BookingItem & { user?: BookingUserSummary } }>
+    >(`/bookings/${bookingId}`);
+    return res.data;
+  },
+
+  cancelBooking: async (bookingId: number) => {
+    const res = await apiClient.post<
+      ApiResponse<{ booking: BookingItem & { user?: BookingUserSummary } }>
+    >(`/bookings/${bookingId}/cancel`);
     return res.data;
   },
 };

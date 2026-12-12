@@ -4,6 +4,7 @@ import axios from "axios";
 import { RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiErrorResponse } from "@/api/auth.api";
+import type { EventItem } from "@/api/events.api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTablePagination } from "@/components/ui/data-table";
@@ -18,6 +19,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useAdminEvents } from "../../hooks/useAdminEvents";
+import { AddSeatsDialog } from "./AddSeatsDialog";
+import { DeleteEventDialog } from "./DeleteEventDialog";
 import { EventCard, EventCardSkeleton } from "./EventCard";
 
 const PAGE_SIZE = 9;
@@ -34,6 +37,8 @@ export function AdminEventCards() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [seatsTarget, setSeatsTarget] = useState<EventItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
   const lastSearchRef = useRef("");
 
   useEffect(() => {
@@ -166,7 +171,12 @@ export function AdminEventCards() {
           )}
         >
           {eventsList.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <EventCard
+              key={event.id}
+              event={event}
+              onAddSeats={(item) => setSeatsTarget(item)}
+              onDelete={(item) => setDeleteTarget(item)}
+            />
           ))}
         </div>
       ) : (
@@ -193,6 +203,22 @@ export function AdminEventCards() {
           />
         </div>
       )}
+
+      <AddSeatsDialog
+        event={seatsTarget}
+        open={seatsTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setSeatsTarget(null);
+        }}
+      />
+
+      <DeleteEventDialog
+        event={deleteTarget}
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }
