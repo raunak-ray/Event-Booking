@@ -31,7 +31,7 @@ export function EventSummaryCard({ event }: { event: EventItem }) {
   return (
     <Card>
       <CardContent className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
           <div className="h-36 w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-24 sm:w-28">
             {event.imageUrl ? (
               // biome-ignore lint/performance/noImgElement: Event banners load from Express /uploads proxy
@@ -47,7 +47,7 @@ export function EventSummaryCard({ event }: { event: EventItem }) {
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary" className="capitalize">
                 {event.category}
@@ -57,7 +57,7 @@ export function EventSummaryCard({ event }: { event: EventItem }) {
               </span>
             </div>
 
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground wrap-break-word">
               {event.name}
             </h2>
 
@@ -82,22 +82,22 @@ export function EventSummaryCard({ event }: { event: EventItem }) {
           </div>
         </div>
 
-        <div className="grid shrink-0 grid-cols-3 gap-6 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-          <div>
+        <div className="grid shrink-0 grid-cols-3 gap-3 border-t border-border pt-4 sm:gap-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+          <div className="min-w-0">
             <span className="block text-xs text-muted-foreground">
               Tickets Sold
             </span>
-            <span className="mt-0.5 block text-lg font-semibold tabular-nums">
+            <span className="mt-0.5 block text-base font-semibold tabular-nums sm:text-lg">
               {soldSeats}/{event.totalSeats}
             </span>
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="block text-xs text-muted-foreground">
               Seats Left
             </span>
             <span
               className={cn(
-                "mt-0.5 block text-lg font-semibold tabular-nums",
+                "mt-0.5 block text-base font-semibold tabular-nums sm:text-lg",
                 event.seatsAvailable <= 0
                   ? "text-destructive"
                   : "text-emerald-600 dark:text-emerald-400",
@@ -106,9 +106,9 @@ export function EventSummaryCard({ event }: { event: EventItem }) {
               {event.seatsAvailable}
             </span>
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="block text-xs text-muted-foreground">Revenue</span>
-            <span className="mt-0.5 block text-lg font-semibold tabular-nums">
+            <span className="mt-0.5 block text-base font-semibold tabular-nums sm:text-lg">
               {revenueFormatter.format(revenue)}
             </span>
           </div>
@@ -122,7 +122,7 @@ export function EventSummaryCardSkeleton() {
   return (
     <Card>
       <CardContent className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
           <Skeleton className="h-36 w-full shrink-0 rounded-lg sm:h-24 sm:w-28" />
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">

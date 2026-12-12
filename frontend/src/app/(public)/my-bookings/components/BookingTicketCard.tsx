@@ -46,12 +46,12 @@ export function BookingTicketCard({
 
           <Link
             href={eventHref}
-            className="text-lg leading-snug font-semibold tracking-tight text-foreground transition-colors hover:text-primary"
+            className="text-lg leading-snug font-semibold tracking-tight text-foreground wrap-break-word transition-colors hover:text-primary"
           >
             {booking.event.name}
           </Link>
 
-          <p className="truncate text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground wrap-break-word">
             {booking.event.venue}
           </p>
 
@@ -67,8 +67,8 @@ export function BookingTicketCard({
           <span
             className={
               isCancelled
-                ? "inline-flex self-start rounded bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground"
-                : "inline-flex self-start rounded bg-primary/10 px-2.5 py-1 font-mono text-xs font-medium text-primary"
+                ? "inline-flex max-w-full self-start truncate rounded bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground"
+                : "inline-flex max-w-full self-start truncate rounded bg-primary/10 px-2.5 py-1 font-mono text-xs font-medium text-primary"
             }
           >
             Booking ID: {booking.bookingCode}
@@ -111,7 +111,7 @@ export function BookingTicketCard({
             className="sm:hidden"
           />
 
-          <div className="flex shrink-0 flex-row items-center justify-between gap-4 p-5 sm:w-48 sm:flex-col sm:justify-center sm:gap-3">
+          <div className="flex shrink-0 flex-row items-center justify-between gap-3 p-4 sm:w-48 sm:flex-col sm:justify-center sm:gap-3 sm:p-5">
             <div className="rounded-lg bg-white p-2 shadow-xs">
               <QRCodeSVG
                 value={qrValue}
@@ -119,6 +119,7 @@ export function BookingTicketCard({
                 level="M"
                 bgColor="#FFFFFF"
                 fgColor="#09090B"
+                className="h-auto w-24 sm:w-28"
               />
             </div>
 

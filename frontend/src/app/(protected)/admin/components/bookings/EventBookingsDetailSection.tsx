@@ -107,7 +107,7 @@ export function EventBookingsDetailSection({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <Link
             href="/admin/events"
             className={cn(
@@ -118,7 +118,7 @@ export function EventBookingsDetailSection({
             <ArrowLeft className="size-3.5" />
             <span>All Events</span>
           </Link>
-          <h1 className="truncate text-lg font-semibold tracking-tight">
+          <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">
             {event.name}
           </h1>
         </div>

@@ -99,22 +99,22 @@ export function AddSeatsDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 pr-8">
             <DialogTitle>Add Event Seats</DialogTitle>
             <Badge variant="secondary" className="font-mono text-xs">
               {event.eventCode}
             </Badge>
           </div>
-          <DialogDescription className="truncate">
+          <DialogDescription>
             Increase capacity and available seats for{" "}
             <span className="font-medium text-foreground">{event.name}</span>.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-5">
           {/* Live Capacity Summary */}
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3.5">
-            <div>
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <span className="block text-xs text-muted-foreground">
                 Current Available
               </span>
@@ -123,13 +123,13 @@ export function AddSeatsDialog({
               </span>
             </div>
 
-            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight className="size-4 shrink-0 rotate-90 self-start text-muted-foreground sm:rotate-0 sm:self-center" />
 
-            <div className="text-right">
+            <div className="min-w-0 sm:text-right">
               <span className="block text-xs text-muted-foreground">
                 Updated Capacity
               </span>
-              <div className="mt-0.5 flex items-center justify-end gap-1.5">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 sm:justify-end">
                 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                   {event.seatsAvailable + previewAdd} /{" "}
                   {event.totalSeats + previewAdd}
@@ -151,7 +151,7 @@ export function AddSeatsDialog({
             <Label className="text-xs font-medium text-muted-foreground">
               Quick Presets
             </Label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {SEAT_PRESETS.map((preset) => (
                 <Button
                   key={preset}
@@ -172,7 +172,7 @@ export function AddSeatsDialog({
 
           {/* Stepper + Custom Numeric Input */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="add-seats-custom" className="text-xs">
                 Seats to add (stepper or custom)
               </Label>
@@ -204,7 +204,7 @@ export function AddSeatsDialog({
                 onChange={(e) => handleInputChange(e.target.value)}
                 disabled={addSeatsMutation.isPending}
                 placeholder="0"
-                className="h-8 border-0 bg-transparent text-center font-mono text-base font-semibold shadow-none focus-visible:ring-0 tabular-nums dark:bg-transparent"
+                className="h-8 min-w-0 flex-1 border-0 bg-transparent text-center font-mono text-base font-semibold shadow-none focus-visible:ring-0 tabular-nums dark:bg-transparent"
               />
 
               <Button

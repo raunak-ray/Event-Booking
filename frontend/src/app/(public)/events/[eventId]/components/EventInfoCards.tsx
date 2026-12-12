@@ -42,11 +42,11 @@ export function EventInfoCards({ event }: { event: EventItem }) {
     <div className="flex flex-col gap-6">
       <Card>
         <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60">
               <Calendar className="size-4 text-primary" />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground">
                 Date &amp; Time
               </p>
@@ -54,21 +54,21 @@ export function EventInfoCards({ event }: { event: EventItem }) {
                 {dateFormatter.format(eventDate)}
               </p>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Clock className="size-3" />
+                <Clock className="size-3 shrink-0" />
                 <span>{timeFormatter.format(eventDate)}</span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60">
               <MapPin className="size-4 text-primary" />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground">
                 Venue Location
               </p>
-              <p className="mt-0.5 text-sm font-medium text-foreground">
+              <p className="mt-0.5 text-sm font-medium text-foreground wrap-break-word">
                 {event.venue}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">

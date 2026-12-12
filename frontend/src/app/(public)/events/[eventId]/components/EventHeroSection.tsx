@@ -69,7 +69,7 @@ export function EventHeroSection({ event }: { event: EventItem }) {
                 : `${event.seatsAvailable} of ${event.totalSeats} seats available`}
           </span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground wrap-break-word sm:text-3xl">
           {event.name}
         </h1>
       </div>

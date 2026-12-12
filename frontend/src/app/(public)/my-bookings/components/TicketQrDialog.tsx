@@ -2,7 +2,7 @@
 
 import { Download, Loader2, Trash2 } from "lucide-react";
 import { domToPng } from "modern-screenshot";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { BookingItem } from "@/api/bookings.api";
 import { Button } from "@/components/ui/button";
@@ -29,8 +29,15 @@ export function TicketQrDialog({
   onRequestCancel: (booking: BookingItem) => void;
   isCancelling?: boolean;
 }) {
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const ticketRef = useRef<HTMLElement | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+
+  useEffect(() => {
+    if (open && contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
+  }, [open]);
 
   if (!booking) return null;
 
@@ -60,9 +67,9 @@ export function TicketQrDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent ref={contentRef} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="pr-8 truncate">
+          <DialogTitle className="pr-8 wrap-break-word">
             {booking.event.name}
           </DialogTitle>
           <DialogDescription>
@@ -70,7 +77,7 @@ export function TicketQrDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl bg-panel p-3 dark:bg-background">
+        <div className="min-w-0 rounded-xl bg-panel p-2.5 sm:p-3 dark:bg-background">
           <DigitalTicketCard
             ref={ticketRef}
             booking={booking}

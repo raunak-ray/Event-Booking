@@ -19,9 +19,9 @@ export default function AdminLayout({
         >
           <AdminHeader />
         </Suspense>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="flex min-h-full flex-col justify-between gap-6 p-4 sm:p-6">
-            <div>{children}</div>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <div className="flex min-h-full min-w-0 flex-col justify-between gap-6 p-4 sm:p-6">
+            <div className="min-w-0">{children}</div>
           </div>
         </div>
       </SidebarInset>
