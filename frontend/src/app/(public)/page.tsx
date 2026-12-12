@@ -1,10 +1,5 @@
-import { ModeToggle } from "@/components/mode-toggle";
+import { PublicEventsCatalog } from "./components/PublicEventsCatalog";
 
-export default function Home() {
-  return (
-    <div className="p-6 flex items-center gap-3">
-      <h1>Hello World</h1>
-      <ModeToggle />
-    </div>
-  );
+export default function HomePage() {
+  return <PublicEventsCatalog />;
 }
