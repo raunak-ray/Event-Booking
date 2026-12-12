@@ -3,8 +3,10 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   ilike,
+  lte,
   or,
   type SQL,
   sql,
@@ -45,6 +47,7 @@ export type ListBookingsFilter = {
   limit: number;
   userId?: string;
   status?: BookingStatus | "all";
+  timeframe?: "all" | "upcoming" | "past";
   search?: string;
   eventId?: number;
   eventCode?: string;
@@ -262,6 +265,12 @@ export class BookingsRepository {
 
     if (filter.status && filter.status !== "all") {
       conditions.push(eq(bookings.status, filter.status));
+    }
+
+    if (filter.timeframe === "upcoming") {
+      conditions.push(gt(events.dateTime, new Date()));
+    } else if (filter.timeframe === "past") {
+      conditions.push(lte(events.dateTime, new Date()));
     }
 
     if (filter.eventId) {

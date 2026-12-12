@@ -1,7 +1,9 @@
 import type { ApiResponse } from "@/api/auth.api";
+import type { PaginationMeta } from "@/api/events.api";
 import { apiClient } from "@/lib/axios";
 
 export type BookingStatus = "confirmed" | "cancelled";
+export type BookingTimeframe = "all" | "upcoming" | "past";
 
 export type BookingEventSummary = {
   id: number;
@@ -31,6 +33,18 @@ export type BookingItem = {
   event: BookingEventSummary;
 };
 
+export type PaginatedBookingsResult = {
+  bookings: BookingItem[];
+  pagination: PaginationMeta;
+};
+
+export type ListMyBookingsParams = {
+  page?: number;
+  limit?: number;
+  status?: BookingStatus | "all";
+  timeframe?: BookingTimeframe;
+};
+
 export type CreateBookingPayload = {
   eventId: number;
   quantity: number;
@@ -42,6 +56,28 @@ export const bookings = {
     const res = await apiClient.post<ApiResponse<{ booking: BookingItem }>>(
       "/bookings",
       payload,
+    );
+    return res.data;
+  },
+
+  getMyBookings: async (params?: ListMyBookingsParams) => {
+    const res = await apiClient.get<ApiResponse<PaginatedBookingsResult>>(
+      "/bookings/me",
+      {
+        params: {
+          page: params?.page,
+          limit: params?.limit,
+          status: params?.status,
+          timeframe: params?.timeframe,
+        },
+      },
+    );
+    return res.data;
+  },
+
+  cancelBooking: async (bookingId: number) => {
+    const res = await apiClient.post<ApiResponse<{ booking: BookingItem }>>(
+      `/bookings/${bookingId}/cancel`,
     );
     return res.data;
   },

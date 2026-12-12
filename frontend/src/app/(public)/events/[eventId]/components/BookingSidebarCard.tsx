@@ -14,6 +14,7 @@ import {
   TicketX,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -51,6 +52,7 @@ function formatPrice(amount: number): string {
 }
 
 export function BookingSidebarCard({ event }: { event: EventItem }) {
+  const router = useRouter();
   const { data: user, isPending: isAuthPending } = useMe();
   const createBookingMutation = useCreateBooking();
   const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(
@@ -112,7 +114,7 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
           toast.success(res.message || "Tickets booked successfully", {
             description: `${booking.bookingCode} · ${booking.quantity} pass${booking.quantity > 1 ? "es" : ""} reserved (${formatPrice(booking.totalPrice)})`,
           });
-          setValue("quantity", 1);
+          router.push("/my-bookings");
         },
         onError: (err) => {
           if (axios.isAxiosError<ApiErrorResponse>(err)) {
