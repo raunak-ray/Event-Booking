@@ -1,0 +1,119 @@
+"use client";
+
+import { Download, Loader2, Trash2 } from "lucide-react";
+import { domToPng } from "modern-screenshot";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import type { BookingItem } from "@/api/bookings.api";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { isCancellableBooking } from "@/lib/booking-format";
+import { DigitalTicketCard } from "./DigitalTicketCard";
+
+export function TicketQrDialog({
+  booking,
+  open,
+  onOpenChange,
+  onRequestCancel,
+  isCancelling = false,
+}: {
+  booking: BookingItem | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRequestCancel: (booking: BookingItem) => void;
+  isCancelling?: boolean;
+}) {
+  const ticketRef = useRef<HTMLElement | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  if (!booking) return null;
+
+  const canCancel = isCancellableBooking(booking);
+
+  async function handleDownloadTicket() {
+    if (!ticketRef.current || !booking) return;
+
+    try {
+      setIsDownloading(true);
+      const dataUrl = await domToPng(ticketRef.current, {
+        scale: 2,
+      });
+
+      const link = document.createElement("a");
+      link.download = `ticket_${booking.bookingCode}.png`;
+      link.href = dataUrl;
+      link.click();
+
+      toast.success(`Digital ticket ${booking.bookingCode} downloaded`);
+    } catch {
+      toast.error("Failed to download digital ticket. Please try again.");
+    } finally {
+      setIsDownloading(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="pr-8 truncate">
+            {booking.event.name}
+          </DialogTitle>
+          <DialogDescription>
+            Present this QR pass at the venue entrance for check-in.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="rounded-xl bg-panel p-3 dark:bg-background">
+          <DigitalTicketCard
+            ref={ticketRef}
+            booking={booking}
+            cutoutClassName="fill-panel dark:fill-background"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2 pt-1">
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            onClick={handleDownloadTicket}
+            disabled={isDownloading || isCancelling}
+          >
+            {isDownloading ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                <span>Preparing ticket PNG...</span>
+              </>
+            ) : (
+              <>
+                <Download className="size-4" />
+                <span>Download Ticket</span>
+              </>
+            )}
+          </Button>
+
+          {canCancel && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="lg"
+              className="w-full"
+              onClick={() => onRequestCancel(booking)}
+              disabled={isDownloading || isCancelling}
+            >
+              <Trash2 className="size-4" />
+              <span>Cancel Ticket</span>
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

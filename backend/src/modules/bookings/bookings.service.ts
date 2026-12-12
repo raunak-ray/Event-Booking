@@ -45,6 +45,7 @@ export class BookingsService {
       limit: query.limit,
       userId,
       status: query.status,
+      timeframe: query.timeframe,
     });
 
     return {

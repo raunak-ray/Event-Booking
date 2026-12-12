@@ -2,12 +2,58 @@
 
 import { LogOut, Ticket } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense } from "react";
 import { toast } from "sonner";
 import { useLogout } from "@/app/auth/hooks/useLogout";
 import { useMe } from "@/app/auth/hooks/useMe";
 import { ModeToggle } from "./mode-toggle";
 import { Button, buttonVariants } from "./ui/button";
+
+function NavbarLinks({
+  isAuthenticated,
+  isAdmin,
+}: {
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+}) {
+  const pathname = usePathname();
+
+  return (
+    <div className="hidden items-center gap-5 sm:flex">
+      <Link
+        href="/"
+        className={
+          pathname === "/"
+            ? "text-sm font-medium text-primary transition-colors"
+            : "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        }
+      >
+        Events
+      </Link>
+      {isAuthenticated && !isAdmin && (
+        <Link
+          href="/my-bookings"
+          className={
+            pathname === "/my-bookings"
+              ? "text-sm font-medium text-primary transition-colors"
+              : "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          }
+        >
+          My Bookings
+        </Link>
+      )}
+      {isAdmin && (
+        <Link
+          href="/admin"
+          className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          Admin
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default function Navbar() {
   const router = useRouter();
@@ -37,22 +83,23 @@ export default function Navbar() {
             </span>
             <span>Ticketry</span>
           </Link>
-          <div className="hidden items-center gap-5 sm:flex">
-            <Link
-              href="/"
-              className="text-sm font-medium text-foreground transition-colors hover:text-primary"
-            >
-              Events
-            </Link>
-            {user?.role === "admin" && (
-              <Link
-                href="/admin"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Admin
-              </Link>
-            )}
-          </div>
+          <Suspense
+            fallback={
+              <div className="hidden items-center gap-5 sm:flex">
+                <Link
+                  href="/"
+                  className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Events
+                </Link>
+              </div>
+            }
+          >
+            <NavbarLinks
+              isAuthenticated={Boolean(user)}
+              isAdmin={user?.role === "admin"}
+            />
+          </Suspense>
         </div>
         <nav className="flex items-center gap-3">
           {!isPending &&
@@ -61,6 +108,16 @@ export default function Navbar() {
                 <span className="hidden text-sm text-muted-foreground sm:inline">
                   {user.name}
                 </span>
+                <Link
+                  href="/my-bookings"
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                    className: "sm:hidden",
+                  })}
+                >
+                  My Bookings
+                </Link>
                 {user.role === "admin" && (
                   <Link
                     href="/admin"
@@ -81,7 +138,7 @@ export default function Navbar() {
                   disabled={logoutMutation.isPending}
                 >
                   <LogOut className="size-3.5" />
-                  <span>Logout</span>
+                  <span className="hidden md:block">Logout</span>
                 </Button>
               </>
             ) : (

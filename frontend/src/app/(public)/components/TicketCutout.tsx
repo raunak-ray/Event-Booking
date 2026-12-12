@@ -7,7 +7,13 @@ import { cn } from "@/lib/utils";
  * half inside the ticket is visible. No stroke/border is drawn, which makes
  * them read as real cut-outs instead of outlined circles.
  */
-export function TicketCutout({ className }: { className?: string }) {
+export function TicketCutout({
+  className,
+  cutoutClassName = "fill-background",
+}: {
+  className?: string;
+  cutoutClassName?: string;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -16,7 +22,7 @@ export function TicketCutout({ className }: { className?: string }) {
       <svg
         viewBox="0 0 20 20"
         aria-hidden="true"
-        className="size-5 shrink-0 fill-background"
+        className={cn("size-5 shrink-0", cutoutClassName)}
         focusable="false"
       >
         <circle cx="10" cy="10" r="10" />
@@ -25,7 +31,47 @@ export function TicketCutout({ className }: { className?: string }) {
       <svg
         viewBox="0 0 20 20"
         aria-hidden="true"
-        className="size-5 shrink-0 fill-background"
+        className={cn("size-5 shrink-0", cutoutClassName)}
+        focusable="false"
+      >
+        <circle cx="10" cy="10" r="10" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Vertical ticket perforation with top and bottom circular cutouts for
+ * horizontal/sideways ticket cards.
+ */
+export function VerticalTicketCutout({
+  className,
+  cutoutClassName = "fill-background",
+}: {
+  className?: string;
+  cutoutClassName?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "relative -my-2.5 hidden flex-col items-center sm:flex",
+        className,
+      )}
+    >
+      <svg
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className={cn("size-5 shrink-0", cutoutClassName)}
+        focusable="false"
+      >
+        <circle cx="10" cy="10" r="10" />
+      </svg>
+      <span className="w-px flex-1 border-l border-dashed border-border" />
+      <svg
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className={cn("size-5 shrink-0", cutoutClassName)}
         focusable="false"
       >
         <circle cx="10" cy="10" r="10" />
