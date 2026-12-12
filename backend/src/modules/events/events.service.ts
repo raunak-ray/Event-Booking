@@ -26,6 +26,15 @@ export class EventsService {
     return this.listWithFilter(query, false);
   }
 
+  async getByCode(eventCode: string): Promise<PublicEvent> {
+    const event = await this.eventsRepository.findByCode(eventCode);
+    if (!event) {
+      throw new NotFoundError("Event not found. It may have been removed.");
+    }
+
+    return this.toPublicEvent(event);
+  }
+
   async getAdminStats(): Promise<AdminEventStats> {
     return this.eventsRepository.getAdminStats();
   }

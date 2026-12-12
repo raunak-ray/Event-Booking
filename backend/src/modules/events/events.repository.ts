@@ -11,7 +11,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "../../config/database";
-import { type EventRow, events } from "../../db/schema/index";
+import { bookings, type EventRow, events } from "../../db/schema/index";
 import { ConflictError } from "../../utils/AppError";
 import type { AdminEventStats } from "./events.types";
 
@@ -44,6 +44,14 @@ function isPgUniqueViolation(error: unknown): boolean {
   }
   const err = error as { code?: unknown; cause?: { code?: unknown } };
   return err.code === "23505" || err.cause?.code === "23505";
+}
+
+function isPgForeignKeyViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const err = error as { code?: unknown; cause?: { code?: unknown } };
+  return err.code === "23503" || err.cause?.code === "23503";
 }
 
 /**
@@ -136,17 +144,25 @@ export class EventsRepository {
 
   async getAdminStats(): Promise<AdminEventStats> {
     const nowIso = new Date().toISOString();
-    const [row] = await db
-      .select({
-        totalEvents: count(),
-        totalCategories: sql<number>`count(distinct lower(${events.category}))`,
-        upcomingEvents: sql<number>`count(*) filter (where ${events.dateTime} > ${nowIso}::timestamptz)`,
-        nextEventDate: sql<
-          Date | string | null
-        >`min(${events.dateTime}) filter (where ${events.dateTime} > ${nowIso}::timestamptz)`,
-        totalTicketsSold: sql<number>`coalesce(sum(${events.totalSeats} - ${events.seatsAvailable}), 0)`,
-      })
-      .from(events);
+    const [[row], [bookingRow]] = await Promise.all([
+      db
+        .select({
+          totalEvents: count(),
+          totalCategories: sql<number>`count(distinct lower(${events.category}))`,
+          upcomingEvents: sql<number>`count(*) filter (where ${events.dateTime} > ${nowIso}::timestamptz)`,
+          nextEventDate: sql<
+            Date | string | null
+          >`min(${events.dateTime}) filter (where ${events.dateTime} > ${nowIso}::timestamptz)`,
+          totalTicketsSold: sql<number>`coalesce(sum(${events.totalSeats} - ${events.seatsAvailable}), 0)`,
+        })
+        .from(events),
+      db
+        .select({
+          totalBookings: count(),
+        })
+        .from(bookings)
+        .where(eq(bookings.status, "confirmed")),
+    ]);
 
     const nextDate =
       row?.nextEventDate instanceof Date
@@ -160,7 +176,7 @@ export class EventsRepository {
       totalCategories: Number(row?.totalCategories ?? 0),
       upcomingEvents: Number(row?.upcomingEvents ?? 0),
       nextEventDate: nextDate ? nextDate.toISOString() : null,
-      totalBookings: 0,
+      totalBookings: Number(bookingRow?.totalBookings ?? 0),
       totalTicketsSold: Number(row?.totalTicketsSold ?? 0),
     };
   }
@@ -205,12 +221,33 @@ export class EventsRepository {
   }
 
   async delete(id: number): Promise<EventRow | undefined> {
-    const [deleted] = await db
-      .delete(events)
-      .where(eq(events.id, id))
-      .returning();
+    const [existingBooking] = await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.eventId, id))
+      .limit(1);
 
-    return deleted;
+    if (existingBooking) {
+      throw new ConflictError(
+        "Cannot delete this event because bookings already exist for it.",
+      );
+    }
+
+    try {
+      const [deleted] = await db
+        .delete(events)
+        .where(eq(events.id, id))
+        .returning();
+
+      return deleted;
+    } catch (error) {
+      if (isPgForeignKeyViolation(error)) {
+        throw new ConflictError(
+          "Cannot delete this event because bookings already exist for it.",
+        );
+      }
+      throw error;
+    }
   }
 
   async addSeats(id: number, seats: number): Promise<EventRow | undefined> {
