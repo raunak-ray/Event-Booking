@@ -2,4 +2,6 @@
 
 ## Demo
 
-[![Admin Demo](docs/demo/Ticketry_Admin.mp4)](docs/demo/Ticketry_Admin.mp4)
+## Admin Dashboard Demo
+
+[Watch Ticketry Admin Demo](docs/demo/Ticketry_Admin_compressed.mp4)
