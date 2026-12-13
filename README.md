@@ -2,6 +2,6 @@
 
 ## Demo
 
-## Admin Dashboard Demo
+### Admin Dashboard
 
-[Watch Ticketry Admin Demo](docs/demo/Ticketry_Admin_compressed.mp4)
+https://github.com/user-attachments/assets/6d9da284-6230-4d30-b3cd-f20852c41eea
