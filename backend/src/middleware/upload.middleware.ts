@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import multer from "multer";
-import { BadRequestError } from "../utils/AppError";
+import { uploadImageToCloudinary } from "../config/cloudinary";
+import { env } from "../config/env";
+import { AppError, BadRequestError } from "../utils/AppError";
 
 export const EVENT_UPLOADS_DIR = path.resolve(process.cwd(), "uploads/events");
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
@@ -59,6 +61,22 @@ const upload = multer({
 });
 
 /**
+ * Persists an uploaded file: Cloudinary in production, local disk otherwise.
+ * Cloudinary's temporary local copy is removed after a successful upload.
+ */
+async function storeEventImage(file: Express.Multer.File): Promise<string> {
+  if (env.NODE_ENV !== "production") {
+    return `/uploads/events/${file.filename}`;
+  }
+
+  try {
+    return await uploadImageToCloudinary(file.path);
+  } finally {
+    await fs.promises.unlink(file.path).catch(() => {});
+  }
+}
+
+/**
  * Handles single image upload (max 10MB, image MIME types only) on field `image`.
  * When `required` is false, non-multipart JSON requests pass through untouched.
  */
@@ -70,7 +88,7 @@ export function uploadEventImage(required = true): RequestHandler {
       return next();
     }
 
-    singleUpload(req, res, (err: unknown) => {
+    singleUpload(req, res, async (err: unknown) => {
       if (err instanceof multer.MulterError) {
         if (err.code === "LIMIT_FILE_SIZE") {
           return next(
@@ -102,12 +120,28 @@ export function uploadEventImage(required = true): RequestHandler {
         );
       }
 
-      if (req.file && req.body && typeof req.body === "object") {
-        (req.body as Record<string, unknown>).imageUrl =
-          `/uploads/events/${req.file.filename}`;
+      if (!req.file) {
+        return next();
       }
 
-      next();
+      try {
+        const imageUrl = await storeEventImage(req.file);
+
+        if (req.body && typeof req.body === "object") {
+          (req.body as Record<string, unknown>).imageUrl = imageUrl;
+        }
+
+        next();
+      } catch (uploadError) {
+        console.error("Failed to store event image:", uploadError);
+
+        return next(
+          new AppError("Failed to upload event image. Please try again.", {
+            code: "IMAGE_UPLOAD_FAILED",
+            statusCode: 502,
+          }),
+        );
+      }
     });
   };
 }

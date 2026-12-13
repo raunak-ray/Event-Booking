@@ -41,7 +41,7 @@ https://github.com/user-attachments/assets/20029617-7431-4b45-b2d1-b7eec83fe638
 
 ## Tech stack
 
-- **Backend**: Express, TypeScript, PostgreSQL, Drizzle ORM, Zod, JWT
+- **Backend**: Express, TypeScript, PostgreSQL, Drizzle ORM, Zod, JWT, Cloudinary (production image storage)
 - **Frontend**: Next.js 16, React 19, TypeScript, TanStack Query, Tailwind CSS, shadcn/ui
 - **Tests**: Vitest and Supertest
 - **Database**: PostgreSQL 16 in Docker
@@ -85,7 +85,7 @@ npm run dev
 
 The API runs at `http://localhost:5000`. The health check is `http://localhost:5000/health`.
 
-The event seed downloads cover images, so it needs internet access.
+The event seed downloads cover images, so it needs internet access. In production, both the upload middleware and the seed script upload event images to Cloudinary instead of relying on the ephemeral local filesystem.
 
 ### 3. Start the frontend
 
@@ -101,6 +101,20 @@ npm run dev
 Set `JWT_SECRET` in `frontend/.env.local` to the same value as `backend/.env`. The two values must match.
 
 Open `http://localhost:3000`.
+
+### Image storage in production
+
+Development keeps uploaded and seed cover images under `backend/uploads/events/`. Production uses Cloudinary because Render's filesystem is ephemeral.
+
+Set these variables on the backend service:
+
+| Variable | Purpose |
+| --- | --- |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+
+Cloudinary assets are stored in the `EventBooking` folder, and the returned `https://res.cloudinary.com/...` URL is saved in PostgreSQL. To migrate existing seed events, run `NODE_ENV=production npm run seed:events` against the production database. See [image uploads and Cloudinary](docs/cloudinary.md) for the full flow.
 
 ## Tests
 
@@ -144,6 +158,7 @@ The API runs at `http://localhost:5000`. Admin routes require an authenticated a
 
 - [Authentication and route protection](docs/auth.md)
 - [Events and admin dashboard](docs/events.md)
+- [Image uploads and Cloudinary](docs/cloudinary.md)
 - [Customer flow](docs/customer-flow.md)
 - [Admin flow](docs/admin-flow.md)
 - [Customer bookings](docs/bookings-customer.md)

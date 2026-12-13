@@ -73,14 +73,18 @@ export class EventsController {
       throw new BadRequestError("Please select an image file to upload");
     }
 
-    logAction(req.user?.id, "EVENT_IMAGE_UPLOAD", `file=${req.file.filename}`);
+    const imageUrl = (req.body as { imageUrl?: string }).imageUrl;
+
+    if (!imageUrl) {
+      throw new BadRequestError("Image upload failed. Please try again.");
+    }
+
+    logAction(req.user?.id, "EVENT_IMAGE_UPLOAD", `url=${imageUrl}`);
 
     return successResponse(res, {
       statusCode: 201,
       message: "Event image uploaded successfully",
-      data: {
-        imageUrl: `/uploads/events/${req.file.filename}`,
-      },
+      data: { imageUrl },
     });
   };
 

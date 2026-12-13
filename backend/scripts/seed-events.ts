@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
+import { uploadImageToCloudinary } from "../src/config/cloudinary";
 import { closeDatabase, db } from "../src/config/database";
+import { env } from "../src/config/env";
 import { events } from "../src/db/schema/index";
 import { EVENT_UPLOADS_DIR } from "../src/middleware/upload.middleware";
 
@@ -23,7 +25,11 @@ function getImageSourceUrl(eventCode: string): string {
   return `https://picsum.photos/seed/${encodeURIComponent(eventCode.toLowerCase())}/1200/800`;
 }
 
-async function downloadAndSaveImage(eventCode: string): Promise<string> {
+const useCloudinary = env.NODE_ENV === "production";
+
+async function downloadImageBuffer(
+  eventCode: string,
+): Promise<{ buffer: Buffer; ext: string }> {
   const sourceUrl = getImageSourceUrl(eventCode);
   const response = await fetch(sourceUrl, {
     signal: AbortSignal.timeout(15000),
@@ -45,11 +51,33 @@ async function downloadAndSaveImage(eventCode: string): Promise<string> {
     throw new Error(`Downloaded empty image buffer for ${eventCode}`);
   }
 
+  return { buffer, ext };
+}
+
+async function downloadAndSaveImage(eventCode: string): Promise<string> {
+  const { buffer, ext } = await downloadImageBuffer(eventCode);
+
   fs.mkdirSync(EVENT_UPLOADS_DIR, { recursive: true });
   const filename = `${eventCode.toLowerCase()}${ext}`;
   await fs.promises.writeFile(path.join(EVENT_UPLOADS_DIR, filename), buffer);
 
   return `/uploads/events/${filename}`;
+}
+
+async function resolveSeedImageUrl(eventCode: string): Promise<string> {
+  if (!useCloudinary) {
+    return downloadAndSaveImage(eventCode);
+  }
+
+  const { buffer } = await downloadImageBuffer(eventCode);
+
+  return uploadImageToCloudinary(buffer, {
+    publicId: eventCode.toLowerCase(),
+  });
+}
+
+function isCloudinaryUrl(imageUrl: string | null): boolean {
+  return Boolean(imageUrl?.startsWith("https://res.cloudinary.com/"));
 }
 
 function localUploadExists(imageUrl: string | null): boolean {
@@ -284,7 +312,10 @@ const SEED_EVENTS = [
 ] as const;
 
 async function seedEvents(): Promise<void> {
-  console.log("Seeding 20 fresh Ticketry events with images...\n");
+  console.log("Seeding 20 fresh Ticketry events with images...");
+  console.log(
+    `Image storage: ${useCloudinary ? "Cloudinary" : "local uploads"}\n`,
+  );
 
   for (const item of SEED_EVENTS) {
     const [existing] = await db
@@ -297,22 +328,29 @@ async function seedEvents(): Promise<void> {
     const summary = `${item.eventCode} | ${item.name} | ${item.category} | INR ${priceInr} | Seats: ${item.totalSeats}`;
 
     if (existing) {
-      if (localUploadExists(existing.imageUrl)) {
+      if (useCloudinary && isCloudinaryUrl(existing.imageUrl)) {
         console.log(`[EXISTS]  ${summary} | Image: ${existing.imageUrl}`);
         continue;
       }
 
-      const imageUrl = await downloadAndSaveImage(item.eventCode);
+      if (!useCloudinary && localUploadExists(existing.imageUrl)) {
+        console.log(`[EXISTS]  ${summary} | Image: ${existing.imageUrl}`);
+        continue;
+      }
+
+      const imageUrl = await resolveSeedImageUrl(item.eventCode);
       await db
         .update(events)
         .set({ imageUrl })
         .where(eq(events.id, existing.id));
 
-      console.log(`[UPDATED] ${summary} | Image: ${imageUrl}`);
+      console.log(
+        `[${useCloudinary ? "UPLOADED" : "UPDATED"}] ${summary} | Image: ${imageUrl}`,
+      );
       continue;
     }
 
-    const imageUrl = await downloadAndSaveImage(item.eventCode);
+    const imageUrl = await resolveSeedImageUrl(item.eventCode);
     await db.insert(events).values({
       eventCode: item.eventCode,
       name: item.name,
