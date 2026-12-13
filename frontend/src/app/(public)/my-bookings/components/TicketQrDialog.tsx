@@ -3,7 +3,7 @@
 import { Download, Loader2, Trash2 } from "lucide-react";
 import { domToPng } from "modern-screenshot";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { BookingItem } from "@/api/bookings.api";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,9 +57,13 @@ export function TicketQrDialog({
       link.href = dataUrl;
       link.click();
 
-      toast.success(`Digital ticket ${booking.bookingCode} downloaded`);
+      sileo.success({
+        title: `Digital ticket ${booking.bookingCode} downloaded`,
+      });
     } catch {
-      toast.error("Failed to download digital ticket. Please try again.");
+      sileo.error({
+        title: "Failed to download digital ticket. Please try again.",
+      });
     } finally {
       setIsDownloading(false);
     }

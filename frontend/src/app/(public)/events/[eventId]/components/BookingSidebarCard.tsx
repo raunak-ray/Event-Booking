@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { BookingItem } from "@/api/bookings.api";
 import type { EventItem } from "@/api/events.api";
@@ -111,7 +111,8 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
         onSuccess: (res) => {
           const booking = res.data.booking;
           setConfirmedBooking(booking);
-          toast.success(res.message || "Tickets booked successfully", {
+          sileo.success({
+            title: res.message || "Tickets booked successfully",
             description: `${booking.bookingCode} · ${booking.quantity} pass${booking.quantity > 1 ? "es" : ""} reserved (${formatPrice(booking.totalPrice)})`,
           });
           router.push("/my-bookings");
@@ -129,12 +130,16 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
                 }
               }
             }
-            toast.error(
-              data?.message || "Could not complete booking. Please try again.",
-            );
+            sileo.error({
+              title:
+                data?.message ||
+                "Could not complete booking. Please try again.",
+            });
             return;
           }
-          toast.error("Could not complete booking. Please try again.");
+          sileo.error({
+            title: "Could not complete booking. Please try again.",
+          });
         },
       },
     );

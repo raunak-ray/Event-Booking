@@ -5,7 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,7 +40,7 @@ export default function LoginForm() {
   function onSubmit(values: LoginFormValues) {
     loginMutation.mutate(values, {
       onSuccess: (res) => {
-        toast.success(res.message || "Signed in successfully");
+        sileo.success({ title: res.message || "Signed in successfully" });
         const destination = res.data.user.role === "admin" ? "/admin" : "/";
         router.push(destination);
         router.refresh();
@@ -54,7 +54,7 @@ export default function LoginForm() {
             }
           }
         }
-        toast.error(data?.message || "Failed to sign in");
+        sileo.error({ title: data?.message || "Failed to sign in" });
       },
     });
   }

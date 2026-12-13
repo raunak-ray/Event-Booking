@@ -2,7 +2,7 @@
 
 import axios from "axios";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { EventItem } from "@/api/events.api";
 import {
@@ -37,7 +37,8 @@ export function DeleteEventDialog({
 
     deleteEventMutation.mutate(event.id, {
       onSuccess: (res) => {
-        toast.success(res.message || "Event deleted successfully", {
+        sileo.success({
+          title: res.message || "Event deleted successfully",
           description: `${event.name} (${event.eventCode}) has been removed.`,
         });
         onOpenChange(false);
@@ -45,14 +46,17 @@ export function DeleteEventDialog({
       },
       onError: (err) => {
         if (axios.isAxiosError<ApiErrorResponse>(err)) {
-          toast.error(
-            err.response?.data?.message ||
+          sileo.error({
+            title:
+              err.response?.data?.message ||
               "Failed to delete event. Please try again.",
-          );
+          });
           onOpenChange(false);
           return;
         }
-        toast.error("Failed to delete event. Please try again.");
+        sileo.error({
+          title: "Failed to delete event. Please try again.",
+        });
         onOpenChange(false);
       },
     });

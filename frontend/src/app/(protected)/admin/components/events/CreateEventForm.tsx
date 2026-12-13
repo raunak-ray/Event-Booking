@@ -6,7 +6,7 @@ import { ArrowLeft, ImagePlus, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { EventItem } from "@/api/events.api";
 import { Button } from "@/components/ui/button";
@@ -168,10 +168,10 @@ export function CreateEventForm({
             resData?.message || "An event with this code already exists.",
         });
       }
-      toast.error(resData?.message || fallbackMessage);
+      sileo.error({ title: resData?.message || fallbackMessage });
       return;
     }
-    toast.error(fallbackMessage);
+    sileo.error({ title: fallbackMessage });
   }
 
   function handleGoBack() {
@@ -206,7 +206,9 @@ export function CreateEventForm({
         },
         {
           onSuccess: (res) => {
-            toast.success(res.message || "Event updated successfully");
+            sileo.success({
+              title: res.message || "Event updated successfully",
+            });
             handleGoBack();
           },
           onError: (error) =>
@@ -225,7 +227,9 @@ export function CreateEventForm({
         onSuccess: (res) => {
           reset();
           clearImage();
-          toast.success(res.message || "Event created successfully");
+          sileo.success({
+            title: res.message || "Event created successfully",
+          });
           router.push("/admin/events");
           router.refresh();
         },
