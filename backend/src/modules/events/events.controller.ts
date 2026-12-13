@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import type { Request, Response } from "express";
 import { BadRequestError } from "../../utils/AppError";
+import { logAction } from "../../utils/logger";
 import { successResponse } from "../../utils/responseHelpers";
 import type { EventsService } from "./events.service";
 import type {
@@ -72,6 +73,8 @@ export class EventsController {
       throw new BadRequestError("Please select an image file to upload");
     }
 
+    logAction(req.user?.id, "EVENT_IMAGE_UPLOAD", `file=${req.file.filename}`);
+
     return successResponse(res, {
       statusCode: 201,
       message: "Event image uploaded successfully",
@@ -85,6 +88,12 @@ export class EventsController {
     try {
       const input = req.body as CreateEventInput;
       const event = await this.eventsService.createEvent(input);
+
+      logAction(
+        req.user?.id,
+        "EVENT_CREATE",
+        `eventId=${event.id} code=${event.eventCode}`,
+      );
 
       return successResponse(res, {
         statusCode: 201,
@@ -103,6 +112,12 @@ export class EventsController {
       const input = req.body as UpdateEventInput;
       const event = await this.eventsService.updateEvent(id, input);
 
+      logAction(
+        req.user?.id,
+        "EVENT_UPDATE",
+        `eventId=${event.id} code=${event.eventCode}`,
+      );
+
       return successResponse(res, {
         statusCode: 200,
         message: "Event updated successfully",
@@ -118,6 +133,12 @@ export class EventsController {
     const { id } = req.params as unknown as EventIdParam;
     const event = await this.eventsService.deleteEvent(id);
 
+    logAction(
+      req.user?.id,
+      "EVENT_DELETE",
+      `eventId=${event.id} code=${event.eventCode}`,
+    );
+
     return successResponse(res, {
       statusCode: 200,
       message: "Event deleted successfully",
@@ -129,6 +150,12 @@ export class EventsController {
     const { id } = req.params as unknown as EventIdParam;
     const { seats } = req.body as AddSeatsInput;
     const event = await this.eventsService.addSeats(id, seats);
+
+    logAction(
+      req.user?.id,
+      "EVENT_ADD_SEATS",
+      `eventId=${event.id} seats=${seats}`,
+    );
 
     return successResponse(res, {
       statusCode: 200,

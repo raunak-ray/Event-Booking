@@ -1,6 +1,7 @@
 import type { CookieOptions, Request, Response } from "express";
 import { env } from "../../config/env";
 import { UnauthorizedError } from "../../utils/AppError";
+import { logAction } from "../../utils/logger";
 import { successResponse } from "../../utils/responseHelpers";
 import type { AuthService } from "./auth.service";
 import { SESSION_COOKIE_NAME } from "./auth.types";
@@ -18,6 +19,8 @@ export class AuthController {
     const input = req.body as RegisterInput;
     const result = await this.authService.register(input);
 
+    logAction(result.user.id, "REGISTER", `email=${result.user.email}`);
+
     res.cookie(SESSION_COOKIE_NAME, result.token, this.getCookieOptions());
 
     return successResponse(res, {
@@ -30,6 +33,8 @@ export class AuthController {
   login = async (req: Request, res: Response): Promise<Response> => {
     const input = req.body as LoginInput;
     const result = await this.authService.login(input);
+
+    logAction(result.user.id, "LOGIN", `email=${result.user.email}`);
 
     res.cookie(SESSION_COOKIE_NAME, result.token, this.getCookieOptions());
 

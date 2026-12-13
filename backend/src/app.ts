@@ -5,6 +5,7 @@ import express, { type Request, type Response } from "express";
 import { env } from "./config/env";
 import errorMiddleware from "./middleware/error.middleware";
 import notFoundMiddleware from "./middleware/notFound.middleware";
+import requestLoggerMiddleware from "./middleware/requestLogger.middleware";
 import { authRouter } from "./modules/auth/auth.routes";
 import { bookingsRouter } from "./modules/bookings/bookings.routes";
 import { eventsRouter } from "./modules/events/events.routes";
@@ -12,6 +13,8 @@ import { getTimeStamp } from "./utils/helpers";
 import { successResponse } from "./utils/responseHelpers";
 
 const app = express();
+
+app.use(requestLoggerMiddleware);
 
 app.use(
   cors({
