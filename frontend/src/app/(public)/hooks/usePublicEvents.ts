@@ -6,19 +6,17 @@ import {
   type ListEventsParams,
   type PaginatedEventsResult,
 } from "@/api/events.api";
+import { queryKeys } from "@/lib/query-keys";
 
 const PUBLIC_PAGE_SIZE = 6;
 
 export type PublicEventsFilters = Omit<ListEventsParams, "page">;
 
-export const publicEventsQueryKey = (filters: PublicEventsFilters) =>
-  ["public", "events", "infinite", filters] as const;
-
 export function usePublicEvents(filters: PublicEventsFilters) {
   const limit = filters.limit ?? PUBLIC_PAGE_SIZE;
 
   return useInfiniteQuery<PaginatedEventsResult>({
-    queryKey: publicEventsQueryKey({ ...filters, limit }),
+    queryKey: queryKeys.publicEvents.list({ ...filters, limit }),
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
       const res = await events.getPublicEvents({

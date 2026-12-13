@@ -2,12 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type AdminEventStats, events } from "@/api/events.api";
-
-export const adminStatsQueryKey = ["admin", "events", "stats"] as const;
+import { queryKeys } from "@/lib/query-keys";
 
 export function useAdminStats() {
   return useQuery<AdminEventStats>({
-    queryKey: adminStatsQueryKey,
+    queryKey: queryKeys.admin.events.stats,
     queryFn: async () => {
       const res = await events.getAdminStats();
       return res.data.stats;

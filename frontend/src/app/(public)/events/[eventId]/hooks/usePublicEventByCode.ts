@@ -11,32 +11,41 @@ import {
   events,
   type PaginatedEventsResult,
 } from "@/api/events.api";
+import { queryKeys } from "@/lib/query-keys";
 
-export const publicEventDetailQueryKey = (eventCode: string) =>
-  ["public", "events", "detail", eventCode.toUpperCase()] as const;
+type CachedEvent = {
+  event: EventItem;
+  updatedAt: number;
+};
 
 function findCachedPublicEvent(
   queryClient: ReturnType<typeof useQueryClient>,
   eventCode: string,
-): EventItem | undefined {
-  const cachedLists = queryClient.getQueriesData<
-    InfiniteData<PaginatedEventsResult>
-  >({
-    queryKey: ["public", "events", "infinite"],
+): CachedEvent | undefined {
+  const normalized = eventCode.toUpperCase();
+  const cachedLists = queryClient.getQueryCache().findAll({
+    queryKey: queryKeys.publicEvents.lists,
   });
 
-  const normalized = eventCode.toUpperCase();
-  for (const [, infiniteData] of cachedLists) {
-    if (!infiniteData) continue;
-    for (const page of infiniteData.pages) {
+  let latest: CachedEvent | undefined;
+
+  for (const query of cachedLists) {
+    const data = query.state.data as
+      | InfiniteData<PaginatedEventsResult>
+      | undefined;
+    if (!data) continue;
+
+    for (const page of data.pages) {
       const match = page.events.find(
         (item) => item.eventCode.toUpperCase() === normalized,
       );
-      if (match) return match;
+      if (match && (!latest || query.state.dataUpdatedAt > latest.updatedAt)) {
+        latest = { event: match, updatedAt: query.state.dataUpdatedAt };
+      }
     }
   }
 
-  return undefined;
+  return latest;
 }
 
 export function usePublicEventByCode(eventCode: string) {
@@ -44,13 +53,14 @@ export function usePublicEventByCode(eventCode: string) {
   const cachedEvent = findCachedPublicEvent(queryClient, eventCode);
 
   return useQuery<EventItem>({
-    queryKey: publicEventDetailQueryKey(eventCode),
+    queryKey: queryKeys.publicEvents.detail(eventCode),
     queryFn: async () => {
       const res = await events.getByCode(eventCode);
       return res.data.event;
     },
-    initialData: cachedEvent,
-    initialDataUpdatedAt: cachedEvent ? 0 : undefined,
+    initialData: cachedEvent?.event,
+    initialDataUpdatedAt: cachedEvent?.updatedAt,
+    staleTime: 60_000,
     retry: (failureCount, error) => {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
         return false;

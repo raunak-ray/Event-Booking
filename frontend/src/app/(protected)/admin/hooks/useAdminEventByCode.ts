@@ -1,43 +1,60 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import type { EventItem, PaginatedEventsResult } from "@/api/events.api";
-import { useAdminEvents } from "./useAdminEvents";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type EventItem,
+  events,
+  type PaginatedEventsResult,
+} from "@/api/events.api";
+import { queryKeys } from "@/lib/query-keys";
+
+type CachedEvent = {
+  event: EventItem;
+  updatedAt: number;
+};
 
 function findCachedEvent(
   queryClient: ReturnType<typeof useQueryClient>,
   eventCode: string,
-): EventItem | undefined {
-  const cachedQueries = queryClient.getQueriesData<PaginatedEventsResult>({
-    queryKey: ["admin", "events", "list"],
+): CachedEvent | undefined {
+  const normalized = eventCode.toUpperCase();
+  const cachedLists = queryClient.getQueryCache().findAll({
+    queryKey: queryKeys.admin.events.lists,
   });
 
-  for (const [, result] of cachedQueries) {
+  let latest: CachedEvent | undefined;
+
+  for (const query of cachedLists) {
+    const result = query.state.data as PaginatedEventsResult | undefined;
     const match = result?.events.find(
-      (item) => item.eventCode.toLowerCase() === eventCode.toLowerCase(),
+      (item) => item.eventCode.toUpperCase() === normalized,
     );
-    if (match) return match;
+
+    if (match && (!latest || query.state.dataUpdatedAt > latest.updatedAt)) {
+      latest = { event: match, updatedAt: query.state.dataUpdatedAt };
+    }
   }
 
-  return undefined;
+  return latest;
 }
 
 export function useAdminEventByCode(eventCode: string) {
   const queryClient = useQueryClient();
   const cachedEvent = findCachedEvent(queryClient, eventCode);
 
-  const query = useAdminEvents({
-    page: 1,
-    limit: 10,
-    search: eventCode,
+  const query = useQuery<EventItem>({
+    queryKey: queryKeys.admin.events.detail(eventCode),
+    queryFn: async () => {
+      const res = await events.getByCode(eventCode);
+      return res.data.event;
+    },
+    initialData: cachedEvent?.event,
+    initialDataUpdatedAt: cachedEvent?.updatedAt,
+    staleTime: 60_000,
   });
-
-  const matchedFromQuery = query.data?.events.find(
-    (item) => item.eventCode.toLowerCase() === eventCode.toLowerCase(),
-  );
 
   return {
     ...query,
-    event: matchedFromQuery ?? cachedEvent,
+    event: query.data,
   };
 }

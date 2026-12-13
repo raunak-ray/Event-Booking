@@ -3,10 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { type AuthUser, auth } from "@/api/auth.api";
+import { queryKeys } from "@/lib/query-keys";
 
 export function useMe() {
   return useQuery<AuthUser | null>({
-    queryKey: ["auth", "me"],
+    queryKey: queryKeys.auth.me,
     queryFn: async () => {
       try {
         const res = await auth.me();
@@ -18,5 +19,6 @@ export function useMe() {
         throw error;
       }
     },
+    staleTime: 5 * 60_000,
   });
 }
