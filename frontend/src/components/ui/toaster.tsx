@@ -8,8 +8,8 @@ export function Toaster() {
 
   return (
     <SileoToaster
-      position="bottom-right"
-      theme={resolvedTheme === "dark" ? "dark" : "light"}
+      position="top-center"
+      theme={resolvedTheme === "dark" ? "light" : "dark"}
     />
   );
 }
