@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { UnauthorizedError } from "../../utils/AppError";
+import { logAction } from "../../utils/logger";
 import { successResponse } from "../../utils/responseHelpers";
 import type { BookingsService } from "./bookings.service";
 import type {
@@ -28,6 +29,12 @@ export class BookingsController {
     const booking = await this.bookingsService.bookTickets(
       { id: user.id, name: user.name },
       input,
+    );
+
+    logAction(
+      user.id,
+      "BOOKING_CREATE",
+      `bookingId=${booking.id} eventId=${booking.eventId} quantity=${booking.quantity}`,
     );
 
     return successResponse(res, {
@@ -82,6 +89,12 @@ export class BookingsController {
       id: user.id,
       role: user.role,
     });
+
+    logAction(
+      user.id,
+      "BOOKING_CANCEL",
+      `bookingId=${booking.id} eventId=${booking.eventId}`,
+    );
 
     return successResponse(res, {
       statusCode: 200,
