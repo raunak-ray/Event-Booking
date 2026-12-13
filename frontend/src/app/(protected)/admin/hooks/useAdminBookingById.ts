@@ -6,13 +6,11 @@ import {
   type BookingUserSummary,
   bookings,
 } from "@/api/bookings.api";
-
-export const adminBookingDetailQueryKey = (bookingId: number | null) =>
-  ["admin", "bookings", "detail", bookingId] as const;
+import { queryKeys } from "@/lib/query-keys";
 
 export function useAdminBookingById(bookingId: number | null) {
   return useQuery<BookingItem & { user?: BookingUserSummary }>({
-    queryKey: adminBookingDetailQueryKey(bookingId),
+    queryKey: queryKeys.admin.bookings.detail(bookingId),
     enabled: bookingId !== null,
     queryFn: async () => {
       const res = await bookings.getBookingById(bookingId as number);

@@ -106,8 +106,8 @@ export function EventBookingsDetailSection({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3 sm:flex-1">
           <Link
             href="/admin/events"
             className={cn(
@@ -180,12 +180,12 @@ export function EventBookingsDetailSection({
 export function EventBookingsDetailSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-8 w-24" />
-          <Skeleton className="h-6 w-56" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3 sm:flex-1">
+          <Skeleton className="h-8 w-24 shrink-0" />
+          <Skeleton className="h-6 w-56 max-w-full" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-8 w-24" />
           <Skeleton className="h-8 w-28" />
           <Skeleton className="h-8 w-20" />

@@ -6,13 +6,11 @@ import {
   bookings,
   type ListAdminBookingsParams,
 } from "@/api/bookings.api";
-
-export const adminBookingsQueryKey = (params: ListAdminBookingsParams) =>
-  ["admin", "bookings", "list", params] as const;
+import { queryKeys } from "@/lib/query-keys";
 
 export function useAdminBookings(params: ListAdminBookingsParams) {
   return useQuery<AdminPaginatedBookingsResult>({
-    queryKey: adminBookingsQueryKey(params),
+    queryKey: queryKeys.admin.bookings.list(params),
     queryFn: async () => {
       const res = await bookings.getAdminBookings(params);
       return res.data;

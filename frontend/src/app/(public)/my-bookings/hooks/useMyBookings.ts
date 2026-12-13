@@ -7,6 +7,7 @@ import {
   bookings,
   type PaginatedBookingsResult,
 } from "@/api/bookings.api";
+import { queryKeys } from "@/lib/query-keys";
 
 const MY_BOOKINGS_PAGE_SIZE = 6;
 
@@ -16,14 +17,11 @@ export type MyBookingsFilters = {
   limit?: number;
 };
 
-export const myBookingsQueryKey = (filters: MyBookingsFilters) =>
-  ["bookings", "me", "infinite", filters] as const;
-
 export function useMyBookings(filters: MyBookingsFilters) {
   const limit = filters.limit ?? MY_BOOKINGS_PAGE_SIZE;
 
   return useInfiniteQuery<PaginatedBookingsResult>({
-    queryKey: myBookingsQueryKey({ ...filters, limit }),
+    queryKey: queryKeys.myBookings.list({ ...filters, limit }),
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
       const res = await bookings.getMyBookings({
