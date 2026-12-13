@@ -4,7 +4,7 @@ import axios from "axios";
 import { Loader2, RefreshCw, Ticket } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { BookingItem } from "@/api/bookings.api";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -111,7 +111,8 @@ export function MyBookingsView() {
 
     cancelMutation.mutate(cancelTarget.id, {
       onSuccess: (res) => {
-        toast.success(res.message || "Booking cancelled successfully", {
+        sileo.success({
+          title: res.message || "Booking cancelled successfully",
           description: `${cancelTarget.bookingCode} has been cancelled and ${cancelTarget.quantity} seat${cancelTarget.quantity > 1 ? "s" : ""} restored.`,
         });
         if (qrBooking?.id === cancelTarget.id) {
@@ -120,9 +121,12 @@ export function MyBookingsView() {
         setCancelTarget(null);
       },
       onError: (err) => {
-        toast.error(
-          getErrorMessage(err, "Failed to cancel booking. Please try again."),
-        );
+        sileo.error({
+          title: getErrorMessage(
+            err,
+            "Failed to cancel booking. Please try again.",
+          ),
+        });
       },
     });
   }

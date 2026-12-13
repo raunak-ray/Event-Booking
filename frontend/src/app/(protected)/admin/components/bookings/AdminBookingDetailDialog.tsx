@@ -11,7 +11,7 @@ import {
   User,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import { useCancelBooking } from "@/app/(public)/my-bookings/hooks/useCancelBooking";
 import {
@@ -68,7 +68,8 @@ export function AdminBookingDetailDialog({
 
     cancelMutation.mutate(booking.id, {
       onSuccess: (res) => {
-        toast.success(res.message || "Booking cancelled successfully", {
+        sileo.success({
+          title: res.message || "Booking cancelled successfully",
           description: `${booking.bookingCode} was cancelled and ${booking.quantity} seat${booking.quantity > 1 ? "s" : ""} restored.`,
         });
         setConfirmCancelOpen(false);
@@ -76,12 +77,12 @@ export function AdminBookingDetailDialog({
       },
       onError: (err) => {
         if (axios.isAxiosError<ApiErrorResponse>(err)) {
-          toast.error(
-            err.response?.data?.message || "Failed to cancel booking.",
-          );
+          sileo.error({
+            title: err.response?.data?.message || "Failed to cancel booking.",
+          });
           return;
         }
-        toast.error("Failed to cancel booking.");
+        sileo.error({ title: "Failed to cancel booking." });
       },
     });
   }

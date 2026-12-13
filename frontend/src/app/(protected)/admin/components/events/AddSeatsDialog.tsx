@@ -3,7 +3,7 @@
 import axios from "axios";
 import { ArrowRight, Loader2, Minus, Plus, Users } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import type { EventItem } from "@/api/events.api";
 import { Badge } from "@/components/ui/badge";
@@ -70,19 +70,21 @@ export function AddSeatsDialog({
       { id: event.id, seats: parsedSeats },
       {
         onSuccess: (res) => {
-          toast.success(res.message || `${parsedSeats} seats added`, {
+          sileo.success({
+            title: res.message || `${parsedSeats} seats added`,
             description: `${event.name} now has ${res.data.event.seatsAvailable} available seats.`,
           });
           onOpenChange(false);
         },
         onError: (err) => {
           if (axios.isAxiosError<ApiErrorResponse>(err)) {
-            toast.error(
-              err.response?.data?.message || "Failed to add seats to event.",
-            );
+            sileo.error({
+              title:
+                err.response?.data?.message || "Failed to add seats to event.",
+            });
             return;
           }
-          toast.error("Failed to add seats to event.");
+          sileo.error({ title: "Failed to add seats to event." });
         },
       },
     );

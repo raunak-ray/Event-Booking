@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import { useLogout } from "@/app/auth/hooks/useLogout";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -47,12 +47,14 @@ export function AppSidebar() {
   function handleLogout() {
     logoutMutation.mutate(undefined, {
       onSuccess: () => {
-        toast.success("Signed out");
+        sileo.success({ title: "Signed out" });
         router.push("/auth");
         router.refresh();
       },
       onError: (error) => {
-        toast.error(error.response?.data?.message || "Failed to sign out");
+        sileo.error({
+          title: error.response?.data?.message || "Failed to sign out",
+        });
       },
     });
   }
