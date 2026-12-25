@@ -1,9 +1,11 @@
 import bcrypt from "bcrypt";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app";
 import { db } from "../src/config/database";
 import { bookings, events, users } from "../src/db/schema/index";
+import { BookingsRepository } from "../src/modules/bookings/bookings.repository";
 
 async function createAndLoginUser(
   role: "user" | "admin",
@@ -168,7 +170,8 @@ describe("Bookings Module API", () => {
         quantity: 3,
         unitPrice: 1499,
         totalPrice: 4497,
-        status: "confirmed",
+        status: "payment_initiated",
+        holdExpiresAt: expect.any(String),
         cancelledAt: null,
         event: {
           id: event.id,
@@ -194,6 +197,12 @@ describe("Bookings Module API", () => {
       expect(bookingRecord?.totalPricePaise).toBe(449700);
       expect(bookingRecord?.user.email).toBe("user@ticketry.io");
       expect(bookingRecord?.event.eventCode).toBe("CON-2026-01");
+
+      const holdDurationMs =
+        new Date(res.body.data.booking.holdExpiresAt as string).getTime() -
+        Date.now();
+      expect(holdDurationMs).toBeGreaterThan(6 * 60 * 1000);
+      expect(holdDurationMs).toBeLessThanOrEqual(7 * 60 * 1000);
     });
 
     it("falls back to authenticated user's name when attendeeName is omitted", async () => {
@@ -336,7 +345,8 @@ describe("Bookings Module API", () => {
       expect(successfulRes?.body.data.booking).toMatchObject({
         eventId: lastSeatEvent.id,
         quantity: 1,
-        status: "confirmed",
+        status: "payment_initiated",
+        holdExpiresAt: expect.any(String),
       });
 
       const bookingRows = await db.query.bookings.findMany({
@@ -430,6 +440,7 @@ describe("Bookings Module API", () => {
         eventCode: "CAN-2026-01",
         totalSeats: 20,
         seatsAvailable: 20,
+        pricePaise: 0,
       });
 
       const createRes = await request(app)
@@ -469,6 +480,27 @@ describe("Bookings Module API", () => {
       expect(restoredEvent?.seatsAvailable).toBe(20);
     });
 
+    it("rejects cancelling an unpaid hold with 409 Conflict", async () => {
+      const event = await seedEvent({
+        eventCode: "HOLD-2026-01",
+        totalSeats: 10,
+        seatsAvailable: 10,
+        pricePaise: 50000,
+      });
+
+      const createRes = await request(app)
+        .post("/api/bookings")
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ eventId: event.id, quantity: 2 });
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${createRes.body.data.booking.id}/cancel`)
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(cancelRes.status).toBe(409);
+      expect(cancelRes.body.code).toBe("CONFLICT");
+    });
+
     it("rejects cancellation for past events with 400 Bad Request", async () => {
       const pastEvent = await seedEvent({
         eventCode: "OLD-2025-01",
@@ -501,6 +533,75 @@ describe("Bookings Module API", () => {
     });
   });
 
+  describe("Hold expiry", () => {
+    it("expires a due hold, restores seats once, and shows it under expired and payment-pending filters", async () => {
+      const repository = new BookingsRepository();
+      const event = await seedEvent({
+        eventCode: "EXP-2026-01",
+        totalSeats: 10,
+        seatsAvailable: 10,
+        pricePaise: 50000,
+      });
+
+      const createRes = await request(app)
+        .post("/api/bookings")
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ eventId: event.id, quantity: 3 });
+
+      const bookingId = createRes.body.data.booking.id as number;
+
+      const pendingRes = await request(app)
+        .get("/api/bookings/me?status=payment_pending")
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(pendingRes.status).toBe(200);
+      expect(pendingRes.body.data.bookings).toHaveLength(1);
+
+      await db
+        .update(bookings)
+        .set({ holdExpiresAt: new Date(Date.now() - 1000) })
+        .where(eq(bookings.id, bookingId));
+
+      const now = new Date();
+      const dueIds = await repository.findExpiredHoldIds(now);
+      expect(dueIds).toContain(bookingId);
+
+      const expired = await repository.expireHoldAtomically(bookingId, now);
+      expect(expired).toMatchObject({
+        bookingId,
+        eventId: event.id,
+        quantity: 3,
+        seatsAvailable: 10,
+      });
+
+      const secondAttempt = await repository.expireHoldAtomically(
+        bookingId,
+        now,
+      );
+      expect(secondAttempt).toBeNull();
+
+      const bookingRecord = await db.query.bookings.findFirst({
+        where: (table, { eq: equals }) => equals(table.id, bookingId),
+      });
+      expect(bookingRecord?.status).toBe("expired");
+
+      const restoredEvent = await db.query.events.findFirst({
+        where: (table, { eq: equals }) => equals(table.id, event.id),
+      });
+      expect(restoredEvent?.seatsAvailable).toBe(10);
+
+      const expiredRes = await request(app)
+        .get("/api/bookings/me?status=expired")
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(expiredRes.status).toBe(200);
+      expect(expiredRes.body.data.bookings[0].status).toBe("expired");
+
+      const noPendingRes = await request(app)
+        .get("/api/bookings/me?status=payment_pending")
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(noPendingRes.body.data.bookings).toHaveLength(0);
+    });
+  });
+
   describe("GET /api/bookings/admin & Admin Stats Integration", () => {
     it("rejects non-admin users on GET /api/bookings/admin with 403", async () => {
       const res = await request(app)
@@ -517,12 +618,14 @@ describe("Bookings Module API", () => {
         name: "Applied AI Lab",
         totalSeats: 30,
         seatsAvailable: 30,
+        pricePaise: 0,
       });
       const eventB = await seedEvent({
         eventCode: "ADM-2026-02",
         name: "Jazz Quartet",
         totalSeats: 40,
         seatsAvailable: 40,
+        pricePaise: 0,
       });
 
       await request(app)

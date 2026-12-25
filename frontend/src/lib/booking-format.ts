@@ -1,4 +1,8 @@
-import type { BookingItem } from "@/api/bookings.api";
+import type {
+  BookingFilterStatus,
+  BookingItem,
+  BookingStatus,
+} from "@/api/bookings.api";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -40,7 +44,49 @@ export function formatBookingDateTime(isoDate: string): {
   };
 }
 
-export function buildTicketQrValue(booking: BookingItem): string {
+export function isActiveHoldStatus(
+  status: BookingStatus | BookingFilterStatus,
+): boolean {
+  return status === "payment_initiated" || status === "payment_failed";
+}
+
+export function isConfirmedBooking(booking: BookingItem): boolean {
+  return booking.status === "confirmed";
+}
+
+export function isCancellableBooking(booking: BookingItem): boolean {
+  return (
+    booking.status === "confirmed" &&
+    new Date(booking.event.dateTime).getTime() > Date.now()
+  );
+}
+
+export function getBookingStatusLabel(
+  status: BookingStatus | BookingFilterStatus,
+): string {
+  switch (status) {
+    case "confirmed":
+      return "Confirmed";
+    case "cancelled":
+      return "Cancelled";
+    case "payment_initiated":
+      return "Awaiting payment";
+    case "payment_failed":
+      return "Payment failed";
+    case "payment_success":
+      return "Confirming payment";
+    case "expired":
+      return "Expired";
+    case "payment_pending":
+      return "On hold";
+  }
+}
+
+export function buildTicketQrValue(booking: BookingItem): string | null {
+  if (!isConfirmedBooking(booking)) {
+    return null;
+  }
+
   return JSON.stringify({
     issuer: "Ticketry",
     bookingCode: booking.bookingCode,
@@ -49,11 +95,4 @@ export function buildTicketQrValue(booking: BookingItem): string {
     quantity: booking.quantity,
     status: booking.status,
   });
-}
-
-export function isCancellableBooking(booking: BookingItem): boolean {
-  return (
-    booking.status === "confirmed" &&
-    new Date(booking.event.dateTime).getTime() > Date.now()
-  );
 }

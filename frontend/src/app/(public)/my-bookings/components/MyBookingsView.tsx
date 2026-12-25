@@ -1,15 +1,18 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { Loader2, RefreshCw, Ticket } from "lucide-react";
+import { Clock, Loader2, RefreshCw, Ticket } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
-import type { BookingItem } from "@/api/bookings.api";
+import type { BookingFilterStatus, BookingItem } from "@/api/bookings.api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { queryKeys } from "@/lib/query-keys";
 import { useCancelBooking } from "../hooks/useCancelBooking";
 import { useMyBookings } from "../hooks/useMyBookings";
 import {
@@ -19,15 +22,28 @@ import {
 import { CancelBookingDialog } from "./CancelBookingDialog";
 import { TicketQrDialog } from "./TicketQrDialog";
 
-type BookingTab = "upcoming" | "past" | "cancelled";
+const BOOKING_TABS = [
+  "upcoming",
+  "pending",
+  "past",
+  "cancelled",
+  "expired",
+] as const;
+
+type BookingTab = (typeof BOOKING_TABS)[number];
 
 const TAB_FILTERS: Record<
   BookingTab,
-  { status: "confirmed" | "cancelled"; timeframe: "upcoming" | "past" | "all" }
+  {
+    status: BookingFilterStatus;
+    timeframe: "upcoming" | "past" | "all";
+  }
 > = {
   upcoming: { status: "confirmed", timeframe: "upcoming" },
+  pending: { status: "payment_pending", timeframe: "all" },
   past: { status: "confirmed", timeframe: "past" },
   cancelled: { status: "cancelled", timeframe: "all" },
+  expired: { status: "expired", timeframe: "all" },
 };
 
 const EMPTY_MESSAGES: Record<
@@ -39,6 +55,11 @@ const EMPTY_MESSAGES: Record<
     description:
       "You do not have any upcoming event passes yet. Browse events to book tickets.",
   },
+  pending: {
+    title: "No tickets on hold",
+    description:
+      "Tickets waiting for payment appear here with a 7-minute expiry timer. Expired holds are released automatically and never issue a ticket.",
+  },
   past: {
     title: "No completed bookings",
     description: "Events you have previously attended will appear here.",
@@ -47,7 +68,24 @@ const EMPTY_MESSAGES: Record<
     title: "No cancelled bookings",
     description: "Any bookings you cancel will appear in this list.",
   },
+  expired: {
+    title: "No expired holds",
+    description:
+      "Unpaid holds that ran out of time appear here. No ticket was issued and the seats were released.",
+  },
 };
+
+const TAB_ITEM_LABELS: Record<BookingTab, string> = {
+  upcoming: "upcoming bookings",
+  pending: "active holds",
+  past: "completed bookings",
+  cancelled: "cancelled bookings",
+  expired: "expired holds",
+};
+
+function isBookingTab(value: string | null): value is BookingTab {
+  return BOOKING_TABS.some((tab) => tab === value);
+}
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
@@ -57,9 +95,20 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function MyBookingsView() {
-  const [activeTab, setActiveTab] = useState<BookingTab>("upcoming");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const requestedTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState<BookingTab>(() =>
+    isBookingTab(requestedTab) ? requestedTab : "upcoming",
+  );
   const [qrBooking, setQrBooking] = useState<BookingItem | null>(null);
   const [cancelTarget, setCancelTarget] = useState<BookingItem | null>(null);
+
+  useEffect(() => {
+    setActiveTab(isBookingTab(requestedTab) ? requestedTab : "upcoming");
+  }, [requestedTab]);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -76,6 +125,29 @@ export function MyBookingsView() {
   } = useMyBookings(filter);
 
   const cancelMutation = useCancelBooking();
+
+  const handleHoldExpired = useCallback(
+    (booking: BookingItem) => {
+      const seatLabel = booking.quantity === 1 ? "seat is" : "seats are";
+      sileo.warning({
+        title: "Hold expired",
+        description: `${booking.bookingCode} ran out of time. ${booking.quantity} ${seatLabel} being released and no ticket will be issued.`,
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.myBookings.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.publicEvents.all,
+        refetchType: "none",
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.bookings.all,
+        refetchType: "none",
+      });
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -105,6 +177,23 @@ export function MyBookingsView() {
   );
 
   const totalCount = data?.pages[0]?.pagination.total;
+
+  function handleTabChange(value: BookingTab) {
+    if (!isBookingTab(value)) return;
+
+    setActiveTab(value);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (value === "upcoming") {
+      nextParams.delete("tab");
+    } else {
+      nextParams.set("tab", value);
+    }
+
+    const query = nextParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }
 
   function handleConfirmCancel() {
     if (!cancelTarget) return;
@@ -140,34 +229,55 @@ export function MyBookingsView() {
               My Bookings
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              View your passes, open QR codes for venue entry, or manage
-              upcoming bookings.
+              View your passes, open QR codes for confirmed tickets, or manage
+              bookings on hold.
             </p>
           </div>
 
           {typeof totalCount === "number" && !isPending && !isError && (
             <p className="text-sm text-muted-foreground tabular-nums">
-              Showing {bookingsList.length} of {totalCount} bookings
+              Showing {bookingsList.length} of {totalCount}{" "}
+              {TAB_ITEM_LABELS[activeTab]}
             </p>
           )}
         </div>
 
         <Tabs
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as BookingTab)}
+          onValueChange={(value) => handleTabChange(value as BookingTab)}
         >
-          <TabsList variant="line" className="w-full justify-start border-b">
-            <TabsTrigger value="upcoming" className="px-3 py-2">
+          <TabsList
+            variant="line"
+            className="w-full max-w-full justify-start overflow-x-auto border-b"
+          >
+            <TabsTrigger value="upcoming" className="shrink-0 px-3 py-2">
               Upcoming
             </TabsTrigger>
-            <TabsTrigger value="past" className="px-3 py-2">
+            <TabsTrigger value="pending" className="shrink-0 px-3 py-2">
+              On hold
+            </TabsTrigger>
+            <TabsTrigger value="past" className="shrink-0 px-3 py-2">
               Completed
             </TabsTrigger>
-            <TabsTrigger value="cancelled" className="px-3 py-2">
+            <TabsTrigger value="cancelled" className="shrink-0 px-3 py-2">
               Cancelled
+            </TabsTrigger>
+            <TabsTrigger value="expired" className="shrink-0 px-3 py-2">
+              Expired
             </TabsTrigger>
           </TabsList>
         </Tabs>
+
+        {activeTab === "pending" && bookingsList.length > 0 && (
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+            <Clock className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p className="leading-relaxed">
+              Seats are held for 7 minutes while payment is pending. A ticket
+              and QR pass are issued only after payment is confirmed. If the
+              timer ends first, the seats are released and no ticket is issued.
+            </p>
+          </div>
+        )}
 
         {isPending ? (
           <MyBookingsGridSkeleton />
@@ -201,7 +311,7 @@ export function MyBookingsView() {
                 <h2 className="text-base font-semibold text-foreground">
                   {EMPTY_MESSAGES[activeTab].title}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 max-w-md text-sm text-muted-foreground">
                   {EMPTY_MESSAGES[activeTab].description}
                 </p>
               </div>
@@ -222,6 +332,7 @@ export function MyBookingsView() {
                   booking={booking}
                   onShowQr={(item) => setQrBooking(item)}
                   onRequestCancel={(item) => setCancelTarget(item)}
+                  onHoldExpired={handleHoldExpired}
                 />
               ))}
             </div>
@@ -256,7 +367,7 @@ export function MyBookingsView() {
                 </Button>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Showing all {bookingsList.length} {activeTab} bookings
+                  Showing all {bookingsList.length} {TAB_ITEM_LABELS[activeTab]}
                 </p>
               )}
             </div>

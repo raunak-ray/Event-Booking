@@ -4,8 +4,8 @@ import axios from "axios";
 import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ApiErrorResponse } from "@/api/auth.api";
-import type { AdminBookingItem, BookingStatus } from "@/api/bookings.api";
-import { Badge } from "@/components/ui/badge";
+import type { AdminBookingItem, BookingFilterStatus } from "@/api/bookings.api";
+import { BookingStatusBadge } from "@/components/booking-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -26,7 +26,9 @@ const PAGE_SIZE = 10;
 const STATUS_FILTER_OPTIONS: DataTableFilterOption[] = [
   { label: "All statuses", value: "all" },
   { label: "Confirmed", value: "confirmed" },
+  { label: "On hold", value: "payment_pending" },
   { label: "Cancelled", value: "cancelled" },
+  { label: "Expired", value: "expired" },
 ];
 
 const columnHelper = createDataTableColumnHelper<AdminBookingItem>();
@@ -41,7 +43,7 @@ function getErrorMessage(error: unknown): string {
 export function EventBookingsTable({ eventCode }: { eventCode: string }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<BookingStatus | "all">("all");
+  const [status, setStatus] = useState<BookingFilterStatus | "all">("all");
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(
     null,
   );
@@ -94,7 +96,7 @@ export function EventBookingsTable({ eventCode }: { eventCode: string }) {
           ),
         }),
         columnHelper.accessor("totalPrice", {
-          header: "Total Paid",
+          header: "Total",
           cell: (info) => (
             <span className="font-medium tabular-nums">
               {formatBookingAmount(info.getValue())}
@@ -116,14 +118,7 @@ export function EventBookingsTable({ eventCode }: { eventCode: string }) {
           header: "Status",
           cell: (info) => {
             const value = info.getValue();
-            return (
-              <Badge
-                variant={value === "confirmed" ? "secondary" : "destructive"}
-                className="capitalize"
-              >
-                {value}
-              </Badge>
-            );
+            return <BookingStatusBadge status={value} />;
           },
         }),
       ]),
@@ -178,7 +173,7 @@ export function EventBookingsTable({ eventCode }: { eventCode: string }) {
         filterDefaultValue="all"
         filterPlaceholder="All statuses"
         onFilterChange={(nextStatus) => {
-          setStatus(nextStatus as BookingStatus | "all");
+          setStatus(nextStatus as BookingFilterStatus | "all");
           setPage(1);
         }}
         itemLabel="bookings"

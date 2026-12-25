@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { isCancellableBooking } from "@/lib/booking-format";
+import { isCancellableBooking, isConfirmedBooking } from "@/lib/booking-format";
 import { DigitalTicketCard } from "./DigitalTicketCard";
 
 export function TicketQrDialog({
@@ -39,7 +39,7 @@ export function TicketQrDialog({
     }
   }, [open]);
 
-  if (!booking) return null;
+  if (!booking || !isConfirmedBooking(booking)) return null;
 
   const canCancel = isCancellableBooking(booking);
 

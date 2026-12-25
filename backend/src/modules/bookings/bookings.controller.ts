@@ -39,7 +39,10 @@ export class BookingsController {
 
     return successResponse(res, {
       statusCode: 201,
-      message: "Tickets booked successfully",
+      message:
+        booking.status === "confirmed"
+          ? "Free tickets booked successfully"
+          : "Tickets held for 7 minutes. Complete payment to confirm.",
       data: { booking },
     });
   };

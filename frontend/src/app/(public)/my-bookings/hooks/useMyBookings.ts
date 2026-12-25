@@ -2,17 +2,18 @@
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import {
-  type BookingStatus,
+  type BookingFilterStatus,
   type BookingTimeframe,
   bookings,
   type PaginatedBookingsResult,
 } from "@/api/bookings.api";
+import { isActiveHoldStatus } from "@/lib/booking-format";
 import { queryKeys } from "@/lib/query-keys";
 
 const MY_BOOKINGS_PAGE_SIZE = 6;
 
 export type MyBookingsFilters = {
-  status?: BookingStatus | "all";
+  status?: BookingFilterStatus | "all";
   timeframe?: BookingTimeframe;
   limit?: number;
 };
@@ -37,5 +38,15 @@ export function useMyBookings(filters: MyBookingsFilters) {
         ? lastPage.pagination.page + 1
         : undefined,
     placeholderData: keepPreviousData,
+    refetchInterval: (query) => {
+      if (filters.status !== "payment_pending") {
+        return false;
+      }
+
+      const bookings = query.state.data?.pages.flatMap((page) => page.bookings);
+      return bookings?.some((booking) => isActiveHoldStatus(booking.status))
+        ? 5000
+        : false;
+    },
   });
 }

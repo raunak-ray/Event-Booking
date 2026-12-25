@@ -12,6 +12,8 @@ import type {
   ListMyBookingsQuery,
 } from "./bookings.validation";
 
+const HOLD_DURATION_MS = 7 * 60 * 1000;
+
 /**
  * Business logic for booking tickets, cancelling bookings, and retrieving booking history.
  */
@@ -31,6 +33,7 @@ export class BookingsService {
       attendeeName,
       quantity: input.quantity,
       bookingCode,
+      holdExpiresAt: new Date(Date.now() + HOLD_DURATION_MS),
     });
 
     return this.toPublicBooking(record, false);
@@ -128,6 +131,9 @@ export class BookingsService {
       unitPrice: Number((booking.unitPricePaise / 100).toFixed(2)),
       totalPrice: Number((booking.totalPricePaise / 100).toFixed(2)),
       status: booking.status,
+      holdExpiresAt: booking.holdExpiresAt
+        ? booking.holdExpiresAt.toISOString()
+        : null,
       cancelledAt: booking.cancelledAt
         ? booking.cancelledAt.toISOString()
         : null,

@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CalendarOff,
   CheckCircle2,
+  Clock,
   Loader2,
   LogIn,
   Minus,
@@ -55,7 +56,7 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
   const router = useRouter();
   const { data: user, isPending: isAuthPending } = useMe();
   const createBookingMutation = useCreateBooking();
-  const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(
+  const [createdBooking, setCreatedBooking] = useState<BookingItem | null>(
     null,
   );
 
@@ -110,12 +111,23 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
       {
         onSuccess: (res) => {
           const booking = res.data.booking;
-          setConfirmedBooking(booking);
-          sileo.success({
-            title: res.message || "Tickets booked successfully",
-            description: `${booking.bookingCode} · ${booking.quantity} pass${booking.quantity > 1 ? "es" : ""} reserved (${formatPrice(booking.totalPrice)})`,
+          const isConfirmed = booking.status === "confirmed";
+          setCreatedBooking(booking);
+
+          if (isConfirmed) {
+            sileo.success({
+              title: res.message || "Tickets booked successfully",
+              description: `${booking.bookingCode} · ${booking.quantity} pass${booking.quantity > 1 ? "es" : ""} confirmed (${formatPrice(booking.totalPrice)})`,
+            });
+            router.push("/my-bookings");
+            return;
+          }
+
+          sileo.warning({
+            title: res.message || "Tickets held for 7 minutes",
+            description: `${booking.bookingCode} · ${booking.quantity} seat${booking.quantity > 1 ? "s are" : " is"} on hold. Complete payment before the timer ends or the seats will be released.`,
           });
-          router.push("/my-bookings");
+          router.push("/my-bookings?tab=pending");
         },
         onError: (err) => {
           if (axios.isAxiosError<ApiErrorResponse>(err)) {
@@ -163,7 +175,9 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
           </div>
           <CardDescription>
             {user
-              ? "Select your pass quantity and attendee details below."
+              ? event.ticketPrice === 0
+                ? "Select your pass quantity and attendee details below."
+                : "Select your pass quantity and attendee details. Tickets are held for 7 minutes while payment is pending."
               : "Sign in to your Ticketry account to book tickets."}
           </CardDescription>
         </CardHeader>
@@ -340,34 +354,66 @@ export function BookingSidebarCard({ event }: { event: EventItem }) {
                 {createBookingMutation.isPending ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    <span>Booking tickets...</span>
+                    <span>
+                      {event.ticketPrice === 0
+                        ? "Booking tickets..."
+                        : "Reserving tickets..."}
+                    </span>
                   </>
                 ) : (
-                  <span>Confirm &amp; Book Tickets</span>
+                  <span>
+                    {event.ticketPrice === 0
+                      ? "Book Free Tickets"
+                      : "Reserve Tickets"}
+                  </span>
                 )}
               </Button>
 
-              {confirmedBooking && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-success/30 bg-success/10 p-3 text-xs text-success">
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+              {createdBooking && (
+                <div
+                  className={
+                    createdBooking.status === "confirmed"
+                      ? "flex items-start gap-2.5 rounded-lg border border-success/30 bg-success/10 p-3 text-xs text-success"
+                      : "flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200"
+                  }
+                >
+                  {createdBooking.status === "confirmed" ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                  ) : (
+                    <Clock className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  )}
                   <div>
-                    <p className="font-medium">Booking confirmed!</p>
+                    <p className="font-medium">
+                      {createdBooking.status === "confirmed"
+                        ? "Booking confirmed!"
+                        : "Seats held for 7 minutes"}
+                    </p>
                     <p className="mt-0.5">
-                      Reference:{" "}
+                      {createdBooking.status === "confirmed"
+                        ? "Reference"
+                        : "Hold reference"}
+                      :{" "}
                       <span className="font-mono font-semibold">
-                        {confirmedBooking.bookingCode}
+                        {createdBooking.bookingCode}
                       </span>{" "}
-                      for {confirmedBooking.attendeeName} (
-                      {confirmedBooking.quantity} ticket
-                      {confirmedBooking.quantity > 1 ? "s" : ""}).
+                      for {createdBooking.attendeeName} (
+                      {createdBooking.quantity} ticket
+                      {createdBooking.quantity > 1 ? "s" : ""}).
+                      {createdBooking.status !== "confirmed"
+                        ? " No ticket has been issued yet."
+                        : ""}
                     </p>
                   </div>
                 </div>
               )}
 
-              <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                <ShieldCheck className="size-3.5" />
-                <span>Instant digital pass · Secure seat reservation</span>
+              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                <ShieldCheck className="size-3.5 shrink-0" />
+                <span>
+                  {event.ticketPrice === 0
+                    ? "Instant digital pass · Secure seat reservation"
+                    : "Seats held for 7 minutes · Digital pass issued only after payment"}
+                </span>
               </p>
             </form>
           )}

@@ -29,6 +29,13 @@
       "when": 1798164469091,
       "tag": "0003_add-payment-transaction",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798182235426,
+      "tag": "0004_add-expired-status-bookings",
+      "breakpoints": true
     }
   ]
 }

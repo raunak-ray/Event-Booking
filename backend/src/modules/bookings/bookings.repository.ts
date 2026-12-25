@@ -6,6 +6,7 @@ import {
   gt,
   gte,
   ilike,
+  inArray,
   lte,
   or,
   type SQL,
@@ -26,7 +27,7 @@ import {
   NotFoundError,
 } from "../../utils/AppError";
 import type { UserRole } from "../auth/auth.types";
-import type { BookingStatus, BookingUserSummary } from "./bookings.types";
+import type { BookingFilterStatus, BookingUserSummary } from "./bookings.types";
 
 export type BookingWithRelations = {
   booking: BookingRow;
@@ -40,13 +41,23 @@ export type CreateBookingParams = {
   attendeeName: string;
   quantity: number;
   bookingCode: string;
+  holdExpiresAt: Date;
+};
+
+export type ExpiredHoldResult = {
+  bookingId: number;
+  bookingCode: string;
+  eventId: number;
+  quantity: number;
+  holdExpiresAt: Date;
+  seatsAvailable: number;
 };
 
 export type ListBookingsFilter = {
   page: number;
   limit: number;
   userId?: string;
-  status?: BookingStatus | "all";
+  status?: BookingFilterStatus | "all";
   timeframe?: "all" | "upcoming" | "past";
   search?: string;
   eventId?: number;
@@ -105,20 +116,38 @@ export class BookingsRepository {
 
       const unitPricePaise = updatedEvent.pricePaise;
       const totalPricePaise = unitPricePaise * params.quantity;
+      let createdBooking;
 
-      const [createdBooking] = await tx
-        .insert(bookings)
-        .values({
-          bookingCode: params.bookingCode,
-          userId: params.userId,
-          eventId: updatedEvent.id,
-          attendeeName: params.attendeeName,
-          quantity: params.quantity,
-          unitPricePaise,
-          totalPricePaise,
-          status: "confirmed",
-        })
-        .returning();
+      if (totalPricePaise === 0) {
+        [createdBooking] = await tx
+          .insert(bookings)
+          .values({
+            bookingCode: params.bookingCode,
+            userId: params.userId,
+            eventId: updatedEvent.id,
+            attendeeName: params.attendeeName,
+            quantity: params.quantity,
+            unitPricePaise,
+            totalPricePaise,
+            status: "confirmed",
+          })
+          .returning();
+      } else {
+        [createdBooking] = await tx
+          .insert(bookings)
+          .values({
+            bookingCode: params.bookingCode,
+            userId: params.userId,
+            eventId: updatedEvent.id,
+            attendeeName: params.attendeeName,
+            quantity: params.quantity,
+            unitPricePaise,
+            totalPricePaise,
+            status: "payment_initiated",
+            holdExpiresAt: params.holdExpiresAt,
+          })
+          .returning();
+      }
 
       if (!createdBooking) {
         throw new Error("Failed to create booking record");
@@ -170,6 +199,10 @@ export class BookingsRepository {
 
       if (booking.status === "cancelled") {
         throw new ConflictError("Booking is already cancelled");
+      }
+
+      if (booking.status !== "confirmed") {
+        throw new ConflictError("Only confirmed bookings can be cancelled");
       }
 
       const [event] = await tx
@@ -264,7 +297,13 @@ export class BookingsRepository {
     }
 
     if (filter.status && filter.status !== "all") {
-      conditions.push(eq(bookings.status, filter.status));
+      if (filter.status === "payment_pending") {
+        conditions.push(
+          inArray(bookings.status, ["payment_initiated", "payment_failed"]),
+        );
+      } else {
+        conditions.push(eq(bookings.status, filter.status));
+      }
     }
 
     if (filter.timeframe === "upcoming") {
@@ -329,5 +368,74 @@ export class BookingsRepository {
       rows,
       total: Number(countRow[0]?.total ?? 0),
     };
+  }
+
+  async findExpiredHoldIds(now: Date, limit = 100): Promise<number[]> {
+    const rows = await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(
+        and(
+          inArray(bookings.status, ["payment_failed", "payment_initiated"]),
+          lte(bookings.holdExpiresAt, now),
+        ),
+      )
+      .limit(limit);
+
+    return rows.map((row) => row.id);
+  }
+
+  async expireHoldAtomically(
+    bookingId: number,
+    now: Date,
+  ): Promise<ExpiredHoldResult | null> {
+    return db.transaction(async (tx) => {
+      const [hold] = await tx
+        .select()
+        .from(bookings)
+        .where(eq(bookings.id, bookingId))
+        .for("update")
+        .limit(1);
+
+      if (
+        !hold ||
+        (hold.status !== "payment_initiated" &&
+          hold.status !== "payment_failed") ||
+        !hold.holdExpiresAt ||
+        hold.holdExpiresAt > now
+      ) {
+        return null;
+      }
+
+      const holdExpiresAt = hold.holdExpiresAt;
+
+      await tx
+        .update(bookings)
+        .set({
+          status: "expired",
+        })
+        .where(eq(bookings.id, bookingId));
+
+      const [updatedEvent] = await tx
+        .update(events)
+        .set({
+          seatsAvailable: sql`${events.seatsAvailable} + ${hold.quantity}`,
+        })
+        .where(eq(events.id, hold.eventId))
+        .returning({ seatsAvailable: events.seatsAvailable });
+
+      if (!updatedEvent) {
+        throw new NotFoundError("Associated event not found");
+      }
+
+      return {
+        bookingId: hold.id,
+        bookingCode: hold.bookingCode,
+        eventId: hold.eventId,
+        quantity: hold.quantity,
+        holdExpiresAt,
+        seatsAvailable: updatedEvent.seatsAvailable,
+      };
+    });
   }
 }

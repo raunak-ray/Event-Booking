@@ -2,7 +2,15 @@ import type { ApiResponse } from "@/api/auth.api";
 import type { PaginationMeta } from "@/api/events.api";
 import { apiClient } from "@/lib/axios";
 
-export type BookingStatus = "confirmed" | "cancelled";
+export type BookingStatus =
+  | "confirmed"
+  | "cancelled"
+  | "payment_initiated"
+  | "payment_success"
+  | "payment_failed"
+  | "expired";
+
+export type BookingFilterStatus = BookingStatus | "payment_pending";
 export type BookingTimeframe = "all" | "upcoming" | "past";
 
 export type BookingEventSummary = {
@@ -33,6 +41,7 @@ export type BookingItem = {
   unitPrice: number;
   totalPrice: number;
   status: BookingStatus;
+  holdExpiresAt: string | null;
   cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -56,7 +65,7 @@ export type AdminPaginatedBookingsResult = {
 export type ListMyBookingsParams = {
   page?: number;
   limit?: number;
-  status?: BookingStatus | "all";
+  status?: BookingFilterStatus | "all";
   timeframe?: BookingTimeframe;
 };
 
@@ -64,7 +73,7 @@ export type ListAdminBookingsParams = {
   page?: number;
   limit?: number;
   search?: string;
-  status?: BookingStatus | "all";
+  status?: BookingFilterStatus | "all";
   eventId?: number;
   eventCode?: string;
 };

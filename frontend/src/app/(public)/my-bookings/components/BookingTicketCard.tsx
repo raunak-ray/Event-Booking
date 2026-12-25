@@ -1,17 +1,24 @@
-import { Calendar, QrCode } from "lucide-react";
+"use client";
+
+import { Calendar, Clock, QrCode, RefreshCw, TicketX } from "lucide-react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useRef } from "react";
 import type { BookingItem } from "@/api/bookings.api";
-import { Badge } from "@/components/ui/badge";
+import { BookingStatusBadge } from "@/components/booking-status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHoldCountdown } from "@/hooks/useHoldCountdown";
 import {
   buildTicketQrValue,
   formatBookingAmount,
   formatBookingDateTime,
+  isActiveHoldStatus,
   isCancellableBooking,
+  isConfirmedBooking,
 } from "@/lib/booking-format";
 import { encodeEventCode } from "@/lib/event-id";
+import { cn } from "@/lib/utils";
 import {
   TicketCutout,
   VerticalTicketCutout,
@@ -21,16 +28,35 @@ export function BookingTicketCard({
   booking,
   onShowQr,
   onRequestCancel,
+  onHoldExpired,
 }: {
   booking: BookingItem;
   onShowQr: (booking: BookingItem) => void;
   onRequestCancel: (booking: BookingItem) => void;
+  onHoldExpired?: (booking: BookingItem) => void;
 }) {
+  const isConfirmed = isConfirmedBooking(booking);
   const isCancelled = booking.status === "cancelled";
+  const isActiveHold = isActiveHoldStatus(booking.status);
+  const isPaymentFailed = booking.status === "payment_failed";
+  const isConfirmingPayment = booking.status === "payment_success";
   const canCancel = isCancellableBooking(booking);
   const { numericDate, time } = formatBookingDateTime(booking.event.dateTime);
-  const qrValue = buildTicketQrValue(booking);
   const eventHref = `/events/${encodeEventCode(booking.event.eventCode)}`;
+  const countdown = useHoldCountdown(booking.holdExpiresAt, isActiveHold);
+  const isLocallyExpired = isActiveHold && countdown.isExpired;
+  const isExpired = booking.status === "expired" || isLocallyExpired;
+  const qrValue = buildTicketQrValue(booking);
+  const expiryNotifiedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLocallyExpired || expiryNotifiedRef.current) {
+      return;
+    }
+
+    expiryNotifiedRef.current = true;
+    onHoldExpired?.(booking);
+  }, [booking, isLocallyExpired, onHoldExpired]);
 
   return (
     <article className="relative flex flex-col overflow-visible rounded-xl bg-card shadow-sm sm:flex-row">
@@ -41,7 +67,11 @@ export function BookingTicketCard({
             <span className="text-xs text-muted-foreground capitalize">
               {booking.event.category} · {booking.quantity} × General Pass
             </span>
-            {isCancelled && <Badge variant="destructive">Cancelled</Badge>}
+            {!isConfirmed && (
+              <BookingStatusBadge
+                status={isLocallyExpired ? "expired" : booking.status}
+              />
+            )}
           </div>
 
           <Link
@@ -65,26 +95,27 @@ export function BookingTicketCard({
 
         <div className="flex flex-col gap-3 pt-1">
           <span
-            className={
-              isCancelled
-                ? "inline-flex max-w-full self-start truncate rounded bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground"
-                : "inline-flex max-w-full self-start truncate rounded bg-primary/10 px-2.5 py-1 font-mono text-xs font-medium text-primary"
-            }
+            className={cn(
+              "inline-flex max-w-full self-start truncate rounded px-2.5 py-1 font-mono text-xs",
+              isConfirmed
+                ? "bg-primary/10 font-medium text-primary"
+                : "bg-muted text-muted-foreground",
+            )}
           >
-            Booking ID: {booking.bookingCode}
+            {isConfirmed ? "Booking ID" : "Hold reference"}:{" "}
+            {booking.bookingCode}
           </span>
 
           <div className="flex items-center justify-between gap-3">
             <span
-              className={
-                isCancelled
-                  ? "text-base font-semibold text-muted-foreground tabular-nums"
-                  : "text-lg font-semibold text-foreground tabular-nums"
-              }
+              className={cn(
+                "font-semibold tabular-nums",
+                isConfirmed
+                  ? "text-lg text-foreground"
+                  : "text-base text-muted-foreground",
+              )}
             >
-              {isCancelled
-                ? `Refunded ${formatBookingAmount(booking.totalPrice)}`
-                : formatBookingAmount(booking.totalPrice)}
+              {formatBookingAmount(booking.totalPrice)}
             </span>
 
             {canCancel && (
@@ -102,7 +133,7 @@ export function BookingTicketCard({
         </div>
       </div>
 
-      {/* Right QR Stub (shown for active & past tickets) */}
+      {/* Right ticket stub: only a confirmed booking can show a QR pass */}
       {!isCancelled && (
         <>
           <VerticalTicketCutout cutoutClassName="fill-panel dark:fill-background" />
@@ -111,31 +142,127 @@ export function BookingTicketCard({
             className="sm:hidden"
           />
 
-          <div className="flex shrink-0 flex-row items-center justify-between gap-3 p-4 sm:w-48 sm:flex-col sm:justify-center sm:gap-3 sm:p-5">
-            <div className="rounded-lg bg-white p-2 shadow-xs">
-              <QRCodeSVG
-                value={qrValue}
-                size={112}
-                level="M"
-                bgColor="#FFFFFF"
-                fgColor="#09090B"
-                className="h-auto w-24 sm:w-28"
-              />
-            </div>
+          {isConfirmed && qrValue ? (
+            <div className="flex shrink-0 flex-row items-center justify-between gap-3 p-4 sm:w-48 sm:flex-col sm:justify-center sm:gap-3 sm:p-5">
+              <div className="rounded-lg bg-white p-2 shadow-xs">
+                <QRCodeSVG
+                  value={qrValue}
+                  size={112}
+                  level="M"
+                  bgColor="#FFFFFF"
+                  fgColor="#09090B"
+                  className="h-auto w-24 sm:w-28"
+                />
+              </div>
 
-            <Button
-              type="button"
-              size="sm"
-              className="flex-1 sm:w-full sm:flex-none"
-              onClick={() => onShowQr(booking)}
-            >
-              <QrCode className="size-3.5" />
-              <span>Show QR</span>
-            </Button>
-          </div>
+              <Button
+                type="button"
+                size="sm"
+                className="flex-1 sm:w-full sm:flex-none"
+                onClick={() => onShowQr(booking)}
+              >
+                <QrCode className="size-3.5" />
+                <span>Show QR</span>
+              </Button>
+            </div>
+          ) : (
+            <HoldStatusPanel
+              isExpired={isExpired}
+              isLocallyExpired={isLocallyExpired}
+              isConfirmingPayment={isConfirmingPayment}
+              isPaymentFailed={isPaymentFailed}
+              countdownLabel={countdown.label}
+              isCountdownReady={countdown.isReady}
+              quantity={booking.quantity}
+            />
+          )}
         </>
       )}
     </article>
+  );
+}
+
+function HoldStatusPanel({
+  isExpired,
+  isLocallyExpired,
+  isConfirmingPayment,
+  isPaymentFailed,
+  countdownLabel,
+  isCountdownReady,
+  quantity,
+}: {
+  isExpired: boolean;
+  isLocallyExpired: boolean;
+  isConfirmingPayment: boolean;
+  isPaymentFailed: boolean;
+  countdownLabel: string;
+  isCountdownReady: boolean;
+  quantity: number;
+}) {
+  if (isExpired) {
+    return (
+      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-dashed border-border p-4 sm:w-48 sm:flex-col sm:justify-center sm:border-t-0 sm:border-l sm:p-5">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          {isLocallyExpired ? (
+            <RefreshCw className="size-5 animate-spin" />
+          ) : (
+            <TicketX className="size-5" />
+          )}
+        </div>
+        <div className="min-w-0 sm:text-center">
+          <p className="text-sm font-semibold text-foreground">
+            {isLocallyExpired ? "Releasing seats..." : "Hold expired"}
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            {isLocallyExpired
+              ? "Time is up. No ticket will be issued."
+              : `Seats released. No ticket was issued for ${quantity} ticket${quantity > 1 ? "s" : ""}.`}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isConfirmingPayment) {
+    return (
+      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-dashed border-border p-4 sm:w-48 sm:flex-col sm:justify-center sm:border-t-0 sm:border-l sm:p-5">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
+          <RefreshCw className="size-5 animate-spin" />
+        </div>
+        <div className="min-w-0 sm:text-center">
+          <p className="text-sm font-semibold text-foreground">
+            Confirming payment
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            Your ticket will appear once payment is verified.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-dashed border-border p-4 sm:w-48 sm:flex-col sm:justify-center sm:border-t-0 sm:border-l sm:p-5">
+      <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+        <Clock className="size-5" />
+      </div>
+      <div className="min-w-0 sm:text-center">
+        <p className="text-xs font-medium text-muted-foreground">
+          {isPaymentFailed ? "Payment failed · Retry in" : "Payment pending"}
+        </p>
+        <p
+          className="font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums"
+          aria-live="polite"
+        >
+          {isCountdownReady ? countdownLabel : "--:--"}
+        </p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+          {isPaymentFailed
+            ? "Seats are still held until the timer ends."
+            : "Tickets unlock only after payment is confirmed."}
+        </p>
+      </div>
+    </div>
   );
 }
 

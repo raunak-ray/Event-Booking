@@ -19,6 +19,7 @@ export const bookingStatusEnum = pgEnum("booking_status", [
   "payment_initiated",
   "payment_failed",
   "payment_success",
+  "expired"
 ]);
 
 export const bookings = pgTable(

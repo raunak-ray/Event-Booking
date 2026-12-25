@@ -14,6 +14,7 @@ import {
   buildTicketQrValue,
   formatBookingAmount,
   formatBookingDateTime,
+  isConfirmedBooking,
 } from "@/lib/booking-format";
 import { cn } from "@/lib/utils";
 import { TicketCutout } from "../../components/TicketCutout";
@@ -29,8 +30,12 @@ export function DigitalTicketCard({
   cutoutClassName?: string;
   className?: string;
 }) {
-  const { shortDate, time } = formatBookingDateTime(booking.event.dateTime);
   const qrValue = buildTicketQrValue(booking);
+  if (!isConfirmedBooking(booking) || !qrValue) {
+    return null;
+  }
+
+  const { shortDate, time } = formatBookingDateTime(booking.event.dateTime);
 
   return (
     <article

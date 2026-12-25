@@ -14,6 +14,7 @@ import { useState } from "react";
 import { sileo } from "sileo";
 import type { ApiErrorResponse } from "@/api/auth.api";
 import { useCancelBooking } from "@/app/(public)/my-bookings/hooks/useCancelBooking";
+import { BookingStatusBadge } from "@/components/booking-status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +25,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -139,14 +139,7 @@ export function AdminBookingDetailDialog({
                     {booking.bookingCode}
                   </span>
                 </div>
-                <Badge
-                  variant={
-                    booking.status === "confirmed" ? "secondary" : "destructive"
-                  }
-                  className="capitalize"
-                >
-                  {booking.status}
-                </Badge>
+                <BookingStatusBadge status={booking.status} />
               </div>
 
               <dl className="flex flex-col gap-2.5 text-sm">

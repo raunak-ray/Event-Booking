@@ -2,6 +2,7 @@ import http from "node:http";
 import app from "./app";
 import { closeDatabase } from "./config/database";
 import { env } from "./config/env";
+import { startBookingExpiryWorker } from "./modules/bookings/bookings.worker";
 
 const server = http.createServer(app);
 
@@ -12,12 +13,16 @@ server.listen(env.PORT, () => {
 
 let isShuttingDown = false;
 
+const stopBookingExpiryWorker = startBookingExpiryWorker();
+
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (isShuttingDown) {
     return;
   }
   isShuttingDown = true;
   console.log(`\nReceived ${signal}. Closing database pool and HTTP server...`);
+
+  await stopBookingExpiryWorker();
 
   try {
     await closeDatabase();
