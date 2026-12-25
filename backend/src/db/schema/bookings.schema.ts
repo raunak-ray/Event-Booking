@@ -11,10 +11,14 @@ import {
 } from "drizzle-orm/pg-core";
 import { events } from "./events.schema";
 import { users } from "./users.schema";
+import { transactions } from "./transaction.schema";
 
 export const bookingStatusEnum = pgEnum("booking_status", [
   "confirmed",
   "cancelled",
+  "payment_initiated",
+  "payment_failed",
+  "payment_success",
 ]);
 
 export const bookings = pgTable(
@@ -32,7 +36,8 @@ export const bookings = pgTable(
     quantity: integer("quantity").notNull(),
     unitPricePaise: integer("unit_price_paise").notNull(),
     totalPricePaise: integer("total_price_paise").notNull(),
-    status: bookingStatusEnum("status").default("confirmed").notNull(),
+    status: bookingStatusEnum("status").default("payment_initiated").notNull(),
+    holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -56,7 +61,7 @@ export const eventsRelations = relations(events, ({ many }) => ({
   bookings: many(bookings),
 }));
 
-export const bookingsRelations = relations(bookings, ({ one }) => ({
+export const bookingsRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, {
     fields: [bookings.userId],
     references: [users.id],
@@ -65,6 +70,8 @@ export const bookingsRelations = relations(bookings, ({ one }) => ({
     fields: [bookings.eventId],
     references: [events.id],
   }),
+
+  transactions: many(transactions),
 }));
 
 export type BookingRow = typeof bookings.$inferSelect;

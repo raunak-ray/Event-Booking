@@ -22,6 +22,13 @@
       "when": 1797048621066,
       "tag": "0002_create-bookings-table",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798164469091,
+      "tag": "0003_add-payment-transaction",
+      "breakpoints": true
     }
   ]
 }
